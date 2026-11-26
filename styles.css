@@ -50,3 +50,36 @@
 @media(max-width:600px){.header{padding:10px 0;align-items:center}.wordmark{font-size:23px}.header nav{flex-wrap:nowrap;gap:8px;overflow-x:auto;max-width:calc(100vw - 110px);white-space:nowrap;scrollbar-width:none}.header nav::-webkit-scrollbar{display:none}.header nav a{font-size:11px;min-height:42px}.hero{padding:26px 0 38px;gap:30px}.hero h1{font-size:clamp(50px,14vw,60px);line-height:.96;letter-spacing:-3px;margin-bottom:14px}.hero .intro{font-size:20px;margin-bottom:12px}.hero .bio{font-size:13px;line-height:1.55;margin-bottom:13px}.internship-badge{font-size:12px;padding:5px 9px}.hero-interests{font-size:11px}.hero .actions{margin-top:14px}.hero-social{margin-top:12px;font-size:11px;gap:4px 15px}.compression-lab{margin-top:0}.work-section{padding:42px 0}.work-grid,.presentation-list,.playful-section{grid-template-columns:1fr}.work-card{padding:18px}.presentation-entry{padding:15px 0}.playful-section{padding:38px 0;gap:22px}.playful-section .quantum-cat{width:100%;max-width:360px}.footer span{max-width:none}}
 @media(prefers-reduced-motion:reduce){.demo-method summary,.hero-social a{scroll-behavior:auto}}
 #original-canvas,#mps-canvas{background:#e8e0ed url('headshot.png') center/cover no-repeat}.presentation-list a:focus-visible,.hero-social a:focus-visible,.work-links a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}.presentation-entry h3 a{display:inline-block;padding:3px 0}.playful-section .quantum-cat h3{font-size:20px}
+
+/* Keep the lower portfolio sections collapsed until a reader opens them. */
+.portfolio-panel {
+  border-top: 1px solid var(--line);
+}
+.portfolio-panel:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.portfolio-panel > summary {
+  cursor: pointer;
+  padding: 15px 0;
+  min-height: 52px;
+  font: 400 clamp(18px, 2.1vw, 23px)/1.35 Georgia, serif;
+}
+.portfolio-panel > summary::marker {
+  color: var(--accent);
+  font-size: .8em;
+}
+.portfolio-panel > summary:hover,
+.portfolio-panel[open] > summary {
+  color: var(--accent);
+}
+.portfolio-panel > summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+.portfolio-panel > section.wrap {
+  border-top: 0;
+  padding-top: 14px;
+}
+.portfolio-panel > section {
+  scroll-margin-top: 12px;
+}
