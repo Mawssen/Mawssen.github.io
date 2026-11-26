@@ -24,7 +24,7 @@ Rollback: the complete pre-trial site is in `Profiles/github-pages-history/befor
 
 Biographical content is grounded in the user's supplied CV. All five presentation titles link to the exact URLs in the current CV:
 
-- https://dfd-meeting.aps.org/dfd/2026/events/B17/16
+- https://dfd-meeting.aps.org/dfd/2026/events/B17/15
 - https://dfd-meeting.aps.org/dfd/2026/events/A15/11
 - https://siamnnp2026.sciencesconf.org/data/pages/SIAM_NNP26_program.pdf#page=2
 - https://wccm-eccomas2026.org/event/contribution/b455601d-055a-11f1-919d-000c29ddfc0c
