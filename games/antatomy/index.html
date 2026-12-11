@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Antatomy: follow a nutrient through the body</title>
+<style>
+:root{
+  --ink:#1c2140;--bone:#ece4d6;--artery:#c8102e;--vein:#3b5ba5;--gut:#d9a441;
+  --serif:"Iowan Old Style","Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#12060a;touch-action:none;-webkit-user-select:none;user-select:none}
+body{font-family:var(--serif);color:var(--bone)}
+canvas{display:block}
+.hidden{display:none!important}
+
+#hud{position:fixed;inset:0;pointer-events:none;font-variant-numeric:tabular-nums}
+#panel{position:absolute;left:18px;top:16px;width:230px;padding:12px 14px 12px;background:rgba(28,33,64,.78);border-left:3px solid var(--artery);backdrop-filter:blur(3px)}
+#panel .row{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;font-size:14px}
+#panel .row:first-child{margin-top:0}
+#panel .k{font-style:italic;opacity:.8}
+#score{font-size:26px;transition:transform .15s}
+#score.bump{transform:scale(1.18)}
+.bar{height:7px;margin-top:4px;background:rgba(236,228,214,.14);position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:100%;transition:width .12s linear}
+#hpbar i{background:var(--artery)}
+#spbar i{background:#7f9ae0}
+#mute{pointer-events:auto;margin-top:10px;font:italic 13px var(--serif);color:var(--bone);background:none;border:1px solid rgba(236,228,214,.35);padding:3px 9px;cursor:pointer}
+#mute:focus-visible{outline:2px solid var(--bone)}
+#zone{position:absolute;top:16px;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#zone b{display:block;font-weight:normal;font-style:italic;font-size:28px;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+#zone small{font-size:13px;opacity:.8}
+#blood{display:inline-block;margin-top:6px;font-size:13px;padding:2px 9px;opacity:0;transition:opacity .4s}
+#blood.poor{opacity:1;background:rgba(59,91,165,.75)}
+#blood.rich{opacity:1;background:rgba(200,16,46,.75)}
+#cue{margin-top:6px;font-size:14px;color:#dfeeff;opacity:0;transition:opacity .3s}
+
+/* body map: where you are inside the person */
+#map{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:150px}
+#map svg{width:100%;height:auto;display:block;overflow:visible}
+#map .sil{fill:rgba(236,228,214,.07);stroke:rgba(236,228,214,.35);stroke-width:1}
+#map .org{stroke:rgba(236,228,214,.25);stroke-width:.8;opacity:.45;transition:opacity .4s}
+#map .org.done{opacity:1;stroke:var(--bone)}
+#map .seg{fill:none;stroke-width:1.6;stroke-linecap:round;opacity:.55}
+#map #prog{fill:none;stroke:var(--bone);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#map #dot{fill:#fff;stroke:var(--artery);stroke-width:2}
+#map figcaption{font-size:12px;font-style:italic;text-align:center;opacity:.7;margin-top:4px}
+
+#banner{position:absolute;left:50%;top:24%;transform:translate(-50%,10px);text-align:center;opacity:0;transition:opacity .35s,transform .35s;width:min(580px,86vw)}
+#banner.show{opacity:1;transform:translate(-50%,0)}
+#banner h2{font-weight:normal;font-style:italic;font-size:38px;text-shadow:0 3px 18px rgba(0,0,0,.7)}
+#banner .pts{color:#ffd9a0;font-size:17px;margin:2px 0 8px}
+#banner p{font-size:16px;line-height:1.5;background:rgba(28,33,64,.78);padding:8px 14px;display:inline-block}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(200,16,46,0) 40%,rgba(200,16,46,.65) 100%)}
+
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(18,6,10,.35),rgba(18,6,10,.92));z-index:10;padding:20px;overflow:auto}
+.plate{background:var(--bone);color:var(--ink);max-width:600px;width:100%;padding:32px 38px 28px;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.6);margin:auto}
+.plate::before{content:"";position:absolute;inset:8px;border:1px solid rgba(28,33,64,.35);pointer-events:none}
+.plate .plateno{font-style:italic;font-size:14px;color:var(--artery)}
+.plate h1{font-weight:normal;font-size:clamp(44px,9vw,66px);line-height:1;letter-spacing:-.01em;margin:6px 0 10px}
+.plate h1 em{font-style:normal;color:var(--artery)}
+.plate .lede{font-size:17px;line-height:1.55;font-style:italic;max-width:48ch}
+.plate .path{margin:16px 0;font-size:14.5px;line-height:1.8;border-top:1px solid rgba(28,33,64,.25);border-bottom:1px solid rgba(28,33,64,.25);padding:9px 0}
+.plate .path span{white-space:nowrap}
+.plate .path span+span::before{content:"  \2192  ";color:var(--ink);opacity:.5;white-space:pre}
+.plate .path .g{color:#8a5a00}
+.plate .path .v{color:var(--vein);font-style:italic}
+.plate .path .a{color:var(--artery);font-style:italic}
+.plate .key{font-size:13px;margin-top:-6px;margin-bottom:14px;opacity:.8}
+.plate dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:15px;line-height:1.5}
+.plate dt{font-style:italic;color:var(--vein)}
+.plate .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 6px;text-align:left}
+.plate .stats div{border-left:2px solid var(--artery);padding-left:10px}
+.plate .stats b{display:block;font-weight:normal;font-size:30px;font-variant-numeric:tabular-nums}
+.plate .stats small{font-style:italic;font-size:13px;opacity:.75}
+.btn{margin-top:22px;font:inherit;font-size:19px;background:var(--artery);color:var(--bone);border:0;padding:12px 28px;cursor:pointer}
+.btn:hover{background:#a50d26}
+.btn:focus-visible{outline:3px solid var(--vein);outline-offset:3px}
+.hint{font-size:13px;margin-top:10px;opacity:.65;font-style:italic}
+
+#touch{position:fixed;inset:auto 0 0 0;height:190px;pointer-events:none;z-index:5}
+#dpad{position:absolute;left:22px;bottom:22px;width:150px;height:150px;pointer-events:auto;touch-action:none}
+#dpad div{position:absolute;width:50px;height:50px;background:rgba(28,33,64,.55);border:2px solid rgba(236,228,214,.45);display:flex;align-items:center;justify-content:center;color:var(--bone);font-size:20px}
+#dpad div.on{background:rgba(200,16,46,.7)}
+#dpad .u{left:50px;top:0}#dpad .d{left:50px;bottom:0}#dpad .l{left:0;top:50px}#dpad .r{right:0;top:50px}
+#jumpbtn{position:absolute;right:26px;bottom:34px;width:96px;height:96px;border-radius:50%;background:rgba(200,16,46,.6);border:2px solid rgba(236,228,214,.6);color:var(--bone);font:italic 18px var(--serif);pointer-events:auto;touch-action:none}
+#jumpbtn.on{background:rgba(200,16,46,.9)}
+@media (max-width:700px){
+  #panel{width:165px;left:10px;top:10px;padding:8px 10px}
+  #score{font-size:20px}
+  #zone{top:auto;bottom:200px}
+  #zone b{font-size:22px}
+  #map{width:84px;right:6px;top:12px;transform:none}
+  #map figcaption{display:none}
+  .plate{padding:24px 20px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="hud" class="hidden">
+  <div id="panel">
+    <div class="row"><span class="k">Score</span><span id="score">0</span></div>
+    <div class="row"><span class="k">Health</span><span id="hptxt">100</span></div>
+    <div class="bar" id="hpbar"><i></i></div>
+    <div class="row"><span class="k">Speed</span><span id="sptxt">0.0 mm/s</span></div>
+    <div class="bar" id="spbar"><i></i></div>
+    <button id="mute" type="button">Sound on (M)</button>
+  </div>
+  <div id="zone"><b id="zname">The Mouth</b><small id="zsub">Organ 1 of 9</small><br><span id="blood"></span><div id="cue"></div></div>
+  <figure id="map">
+    <svg viewBox="0 0 140 270" aria-label="Body map showing your position">
+      <path class="sil" d="M70 10a22 22 0 1 1 0 44a22 22 0 1 1 0-44zM60 52h20v16H60zM38 72Q70 62 102 72L114 88Q120 150 108 205Q102 240 98 262H42Q38 240 32 205Q20 150 26 88Z"/>
+      <ellipse class="org" id="m_mouth" cx="70" cy="44" rx="7" ry="3" fill="#e98a93"/>
+      <ellipse class="org" id="m_pharynx" cx="70" cy="58" rx="4" ry="5" fill="#d9808c"/>
+      <path class="org" id="m_esophagus" d="M68 64L82 150" stroke="#c45a6c" stroke-width="3" fill="none"/>
+      <ellipse class="org" id="m_lungs" cx="92" cy="110" rx="15" ry="26" fill="#e89aae"/>
+      <ellipse class="org" cx="48" cy="110" rx="15" ry="26" fill="#e89aae" id="m_lungs2"/>
+      <ellipse class="org" id="m_liver" cx="54" cy="158" rx="22" ry="11" fill="#8a2a22"/>
+      <ellipse class="org" id="m_stomach" cx="90" cy="160" rx="13" ry="10" fill="#c97c5c"/>
+      <ellipse class="org" id="m_intestine" cx="70" cy="200" rx="23" ry="20" fill="#d88f84"/>
+      <path class="org" id="m_rheart" d="M70 112a8 8 0 0 0-8 8q0 8 8 14z" fill="#7a2a55"/>
+      <path class="org" id="m_lheart" d="M70 112a8 8 0 0 1 8 8q0 8-8 14z" fill="#c8102e"/>
+      <g id="segs"></g>
+      <polyline id="prog" points=""/>
+      <circle id="dot" r="3.4" cx="70" cy="44"/>
+    </svg>
+    <figcaption>You are here</figcaption>
+  </figure>
+  <div id="banner"><h2 id="bname"></h2><div class="pts" id="bpts"></div><p id="bfact"></p></div>
+</div>
+<div id="flash"></div>
+
+<div id="touch" class="hidden">
+  <div id="dpad"><div class="u">&#9650;</div><div class="l">&#9664;</div><div class="r">&#9654;</div><div class="d">&#9660;</div></div>
+  <button id="jumpbtn" aria-label="Jump">jump</button>
+</div>
+
+<div id="start" class="screen">
+  <div class="plate">
+    <div class="plateno">Plate I, the explorer</div>
+    <h1>Ant<em>atomy</em></h1>
+    <p class="lede">You are one ant riding along with a crumb of food. Follow the real route a nutrient takes, from the first bite to the artery that feeds the whole body.</p>
+    <div class="path"><span class="g">Mouth</span><span class="g">Pharynx</span><span class="g">Esophagus</span><span class="g">Stomach</span><span class="g">Small intestine</span><span class="v">portal vein</span><span>Liver</span><span class="v">vena cava</span><span>Right heart</span><span class="v">pulmonary artery</span><span>Lungs</span><span class="a">pulmonary veins</span><span>Left heart</span><span class="a">aorta</span></div>
+    <p class="key">Gold is the digestive tract, blue is oxygen-poor blood, red is oxygen-rich blood.</p>
+    <dl>
+      <dt>Move</dt><dd>W A S D or arrow keys</dd>
+      <dt>Jump</dt><dd>Space</dd>
+      <dt>Sound</dt><dd>M to mute. Headphones recommended.</dd>
+      <dt>Score</dt><dd>Reach each organ's glowing ring for 500. Molecules add 25 and heal a little.</dd>
+    </dl>
+    <button class="btn" id="startbtn">Enter the mouth</button>
+    <div class="hint">Press Enter to begin</div>
+  </div>
+</div>
+
+<div id="over" class="screen hidden">
+  <div class="plate">
+    <div class="plateno" id="overno">Plate II, specimen lost</div>
+    <h1 id="overtitle">Digested.</h1>
+    <p class="lede" id="overlede"></p>
+    <div class="stats">
+      <div><b id="s_score">0</b><small>score</small></div>
+      <div><b id="s_org">0/9</b><small>organs visited</small></div>
+      <div><b id="s_time">0:00</b><small>time inside</small></div>
+    </div>
+    <button class="btn" id="restartbtn">Try the voyage again</button>
+    <div class="hint">Press Enter to restart</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+(function(){
+const V3=THREE.Vector3;
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+// =====================================================================
+// AUDIO — everything synthesized with Web Audio, no files
+// =====================================================================
+const Sfx=(function(){
+  let ctx=null,master=null,nb=null,muted=false; const amb={};
+  function init(){
+    if(ctx){ if(ctx.state==='suspended') ctx.resume(); return; }
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    ctx=new AC();
+    const comp=ctx.createDynamicsCompressor(); comp.threshold.value=-18; comp.ratio.value=4;
+    master=ctx.createGain(); master.gain.value=muted?0:0.8; master.connect(comp); comp.connect(ctx.destination);
+    nb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
+    const d=nb.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    amb.rumble=loop('lowpass',110,0.7); amb.flow=loop('lowpass',420,0.9);
+    amb.breath=loop('bandpass',700,0.7); amb.fizz=loop('highpass',3200,0.4);
+  }
+  function loop(type,f,q){
+    const s=ctx.createBufferSource(); s.buffer=nb; s.loop=true;
+    const fl=ctx.createBiquadFilter(); fl.type=type; fl.frequency.value=f; fl.Q.value=q;
+    const g=ctx.createGain(); g.gain.value=0; s.connect(fl); fl.connect(g); g.connect(master); s.start(); return {f:fl,g};
+  }
+  const ok=()=>ctx&&ctx.state==='running'&&!muted;
+  function envGain(t,a,peak,d){
+    const g=ctx.createGain(); g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(peak,0.0002),t+a);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+a+d); g.connect(master); return g;
+  }
+  function tone(type,f0,f1,dur,vol,delay=0){
+    if(!ok()||vol<0.003) return;
+    const t=ctx.currentTime+delay, o=ctx.createOscillator(); o.type=type;
+    o.frequency.setValueAtTime(f0,t); if(f1!==f0) o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    o.connect(envGain(t,0.004,vol,dur)); o.start(t); o.stop(t+dur+0.05);
+  }
+  function noise(type,f0,f1,q,dur,vol,delay=0){
+    if(!ok()||vol<0.003) return;
+    const t=ctx.currentTime+delay, s=ctx.createBufferSource(); s.buffer=nb;
+    const fl=ctx.createBiquadFilter(); fl.type=type; fl.Q.value=q;
+    fl.frequency.setValueAtTime(f0,t); if(f1!==f0) fl.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    s.connect(fl); fl.connect(envGain(t,0.004,vol,dur)); s.start(t,Math.random()*1.5); s.stop(t+dur+0.05);
+  }
+  function setAmb(name,v,f){
+    if(!ctx||!amb[name]) return; const t=ctx.currentTime;
+    amb[name].g.gain.setTargetAtTime(v,t,0.25); if(f) amb[name].f.frequency.setTargetAtTime(f,t,0.2);
+  }
+  function setMuted(m){ muted=m; if(master) master.gain.setTargetAtTime(m?0:0.8,ctx.currentTime,0.05); }
+  return {
+    init,setAmb,setMuted,isMuted:()=>muted,
+    step(wet){ noise('bandpass',2200+Math.random()*800,1500,4,0.035,0.05); if(wet) tone('sine',160+Math.random()*40,90,0.05,0.035); },
+    jump(){ tone('sine',300,620,0.13,0.12); tone('triangle',450,900,0.08,0.04); },
+    land(s){ tone('sine',150,55,0.14,0.18*s); noise('lowpass',600,200,1,0.1,0.12*s); },
+    pickup(kind){
+      if(kind==='o2'){ tone('sine',380,1200,0.09,0.12); tone('sine',520,1500,0.08,0.09,0.07); }
+      else if(kind==='rich'){ tone('triangle',660,660,0.09,0.1); tone('triangle',990,990,0.14,0.09,0.06); }
+      else { tone('sine',880,880,0.08,0.11); tone('sine',1320,1320,0.16,0.1,0.06); }
+    },
+    organ(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone('triangle',f,f,0.9,0.07,i*0.07)); noise('highpass',6000,9000,0.5,0.8,0.03,0.1); },
+    vessel(){ noise('bandpass',200,700,1.2,0.9,0.14); tone('sine',70,50,0.6,0.1); },
+    hurt(){ tone('sawtooth',320,90,0.25,0.1); noise('bandpass',900,400,1.5,0.18,0.14); },
+    cough(){ for(const d of [0,0.28]){ noise('bandpass',700,280,1.2,0.2,0.4,d); tone('sawtooth',190,110,0.16,0.06,d); } },
+    sizzle(){ noise('highpass',2500,5000,0.7,0.8,0.25); tone('sine',900,200,0.4,0.05); },
+    fall(){ tone('sine',600,90,0.5,0.1); },
+    chomp(v){ tone('sine',120,40,0.22,0.35*v); noise('bandpass',2600,1800,2,0.05,0.25*v); },
+    rattle(v){ for(let i=0;i<3;i++) noise('bandpass',3500,3000,6,0.03,0.07*v,i*0.06); },
+    whoosh(v){ noise('bandpass',260,140,1.5,0.6,0.18*v); },
+    squelch(v){ tone('sine',95,45,0.25,0.22*v); noise('lowpass',700,200,1,0.2,0.12*v); },
+    gulp(v){ tone('sine',260,80,0.18,0.16*v); tone('sine',140,60,0.2,0.12*v,0.12); },
+    valve(v){ noise('bandpass',1400,900,3,0.04,0.2*v); tone('triangle',220,130,0.06,0.12*v); },
+    drip(v){ tone('sine',1500+Math.random()*400,500,0.12,0.1*v); },
+    splash(v){ noise('bandpass',1300,380,1.2,0.22,0.14*v); },
+    bubble(v){ const f=200+Math.random()*500; tone('sine',f,f*2.2,0.06,0.06*v); },
+    gurgle(v){ tone('triangle',110+Math.random()*50,60,0.35,0.07*v); tone('sine',180,90,0.25,0.04*v,0.12); },
+    lub(v){ tone('sine',62,38,0.16,0.5*v); noise('lowpass',160,80,1,0.1,0.12*v); },
+    dub(v){ tone('sine',80,48,0.11,0.36*v); },
+    ui(){ tone('triangle',660,880,0.06,0.06); },
+    win(){ [523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>tone('triangle',f,f,0.5,0.09,i*0.12)); },
+    lose(){ [392,349.2,311.1,261.6].forEach((f,i)=>tone('triangle',f,f*0.97,0.45,0.09,i*0.18)); tone('sine',90,40,1.2,0.2,0.1); },
+  };
+})();
+
+// =====================================================================
+// CONFIG & ROUTE (the real path of an absorbed nutrient)
+// =====================================================================
+const STEP=1/120, MAXS=7.5, GRAV=24, JUMPV=8.4, HW=0.3, HH=0.6, EPS=1e-4, TUBE_CY=3;
+
+const ZONES=[
+ {id:'mouth',kind:'organ',name:'The Mouth',z0:3,z1:-36,hw:6,bz:-33,fog:0x3b0f18,wall:0xd9727f,floor:0xe98a93,accent:0xfff2d6,
+  fact:'Teeth break food apart, and saliva starts digesting starch right away with an enzyme called amylase.'},
+ {id:'pharynx',kind:'organ',name:'The Pharynx',z0:-36,z1:-56,hw:5,bz:-53,fog:0x3a0d16,wall:0xcf6676,floor:0xd9808c,accent:0xffe0b0,
+  fact:'Air and food share this crossroads. When you swallow, the epiglottis folds down to seal the airway.'},
+ {id:'esophagus',kind:'organ',name:'The Esophagus',z0:-56,z1:-100,hw:3,bz:-95,fog:0x2e0b14,wall:0xc45a6c,floor:0xb44d60,accent:0xffb3c1,
+  fact:'Muscle waves called peristalsis push food down. A ring of muscle at the bottom keeps stomach acid from splashing up.'},
+ {id:'stomach',kind:'organ',name:'The Stomach',z0:-100,z1:-170,hw:10,bz:-165,fog:0x24220e,wall:0xc97c5c,floor:0xb8694c,accent:0xc8ff6a,
+  fact:'Acid and the enzyme pepsin break down protein. The pyloric sphincter lets the mix out a little at a time.'},
+ {id:'intestine',kind:'organ',name:'The Small Intestine',z0:-170,z1:-240,hw:4,bz:-237,fog:0x30161a,wall:0xd88f84,floor:0xc4776b,accent:0xffd36b,
+  fact:'Bile from the liver breaks fat into droplets. Millions of finger-like villi absorb nutrients into tiny blood vessels.'},
+ {id:'portal',kind:'vessel',name:'Hepatic Portal Vein',z0:-240,z1:-262,hw:2.8,fog:0x1c1030,wall:0x6a3a78,floor:0x5a2e68,blood:'poor',current:3,
+  fact:'Nutrient-rich blood from the gut goes to the liver first, so it can be processed before reaching the rest of the body.'},
+ {id:'liver',kind:'organ',name:'The Liver',z0:-262,z1:-312,hw:6,bz:-309,fog:0x200906,wall:0x74241d,floor:0x5e1a14,accent:0x7dff9a,blood:'poor',
+  fact:'The liver stores sugar as glycogen, clears toxins and makes bile. Immune cells called Kupffer cells patrol it for germs.'},
+ {id:'ivc',kind:'vessel',name:'Inferior Vena Cava',z0:-312,z1:-334,hw:3.2,fog:0x14122e,wall:0x4a4a8a,floor:0x3e3c78,blood:'poor',current:3,
+  fact:'The body\u2019s largest vein returns oxygen-poor blood to the heart. That blood is dark red; diagrams just draw it blue.'},
+ {id:'rheart',kind:'organ',name:'The Right Heart',z0:-334,z1:-370,hw:7,bz:-366,fog:0x220a24,wall:0x7a2a55,floor:0x68204a,accent:0x9fb8ff,blood:'poor',current:1.5,
+  fact:'The right atrium and ventricle pump oxygen-poor blood to the lungs. The tricuspid and pulmonary valves stop it flowing backwards.'},
+ {id:'pulmart',kind:'vessel',name:'Pulmonary Artery',z0:-370,z1:-390,hw:3.2,fog:0x16163a,wall:0x5058a0,floor:0x424a8c,blood:'poor',current:3,
+  fact:'The only artery in an adult that carries oxygen-poor blood, straight from the heart to the lungs.'},
+ {id:'lungs',kind:'organ',name:'The Lungs',z0:-390,z1:-450,hw:8,bz:-447,fog:0x3d2030,wall:0xe89aae,floor:0xd98299,accent:0xbfe8ff,
+  fact:'In hundreds of millions of tiny air sacs called alveoli, blood drops off carbon dioxide and picks up oxygen.'},
+ {id:'pulmvein',kind:'vessel',name:'Pulmonary Veins',z0:-450,z1:-470,hw:3.2,fog:0x3a0810,wall:0xc02838,floor:0xa81f30,blood:'rich',current:3,
+  fact:'The only veins in an adult that carry oxygen-rich blood, back from the lungs to the left side of the heart.'},
+ {id:'lheart',kind:'organ',name:'The Left Heart',z0:-470,z1:-506,hw:7,bz:-502,fog:0x33050b,wall:0xa3202b,floor:0x8c1622,accent:0xff5070,blood:'rich',current:1.5,
+  fact:'The left ventricle has the thickest wall in the heart, because it pumps blood to the entire body.'},
+ {id:'aorta',kind:'vessel',name:'The Aorta',z0:-506,z1:-532,hw:3.6,fog:0x3a0608,wall:0xd0303a,floor:0xb82530,blood:'rich',current:5,
+  fact:'The body\u2019s largest artery. From here your nutrient and fresh oxygen travel to every cell, from brain to toes.'},
+];
+const LAST=ZONES.length-1;
+const ORGAN_COUNT=ZONES.filter(z=>z.kind==='organ').length;
+function zoneAt(z){ for(let i=0;i<ZONES.length;i++) if(z>ZONES[i].z1) return i; return LAST; }
+function molKind(zi){ const id=ZONES[zi].id; if(id==='lungs') return 'o2'; if(ZONES[zi].blood==='rich') return 'rich'; return 'food'; }
+const MOL_COL={food:0xffd060,o2:0x9fe8ff,rich:0xff8090};
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const srand=mulberry32(20260930);
+
+// =====================================================================
+// RENDERER / SCENE
+// =====================================================================
+const isTouch=('ontouchstart' in window)||matchMedia('(pointer:coarse)').matches;
+const renderer=new THREE.WebGLRenderer({antialias:!isTouch,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isTouch?1.5:2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.insertBefore(renderer.domElement,document.body.firstChild);
+
+const scene=new THREE.Scene();
+const fogCol=new THREE.Color(ZONES[0].fog);
+scene.background=fogCol; scene.fog=new THREE.Fog(fogCol,9,50);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.1,160);
+
+const hemi=new THREE.HemisphereLight(0xffe0e0,0x401018,0.65); scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff0e0,0.75);
+sun.castShadow=true; sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:45});
+sun.shadow.bias=-0.0015; scene.add(sun,sun.target);
+const lamp=new THREE.PointLight(0xffe2c0,0.9,16,2); scene.add(lamp);
+
+function makeFleshTexture(){
+  const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d');
+  g.fillStyle='#c4c4c4'; g.fillRect(0,0,256,256);
+  const r=mulberry32(7);
+  for(let i=0;i<180;i++){
+    const x=r()*256,y=r()*256,rad=6+r()*22,light=r()<0.5;
+    for(const ox of [-256,0,256]) for(const oy of [-256,0,256]){
+      const gr=g.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,rad);
+      gr.addColorStop(0,light?'rgba(255,255,255,0.22)':'rgba(40,40,40,0.18)'); gr.addColorStop(1,'rgba(128,128,128,0)');
+      g.fillStyle=gr; g.beginPath(); g.arc(x+ox,y+oy,rad,0,7); g.fill();
+    }
+  }
+  g.strokeStyle='rgba(90,20,40,0.35)'; g.lineWidth=1.4;
+  for(let i=0;i<12;i++){let x=r()*256,y=r()*256;g.beginPath();g.moveTo(x,y);for(let k=0;k<7;k++){x+=(r()-0.5)*44;y+=(r()-0.5)*44;g.lineTo(x,y);}g.stroke();}
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
+}
+function makeHaloTexture(){
+  const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d');
+  const gr=g.createRadialGradient(64,64,0,64,64,64);
+  gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.25,'rgba(255,255,255,0.45)'); gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=gr; g.fillRect(0,0,128,128); return new THREE.CanvasTexture(c);
+}
+const fleshTex=makeFleshTexture(), haloTex=makeHaloTexture();
+function fleshMap(rx,ry){ const t=fleshTex.clone(); t.needsUpdate=true; t.repeat.set(rx,ry); return t; }
+function halo(color,size,opacity=0.8){
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex,color,transparent:true,opacity,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
+  s.scale.set(size,size,1); return s;
+}
+const boxGeo=new THREE.BoxGeometry(1,1,1);
+
+// =====================================================================
+// COLLISION WORLD
+// =====================================================================
+const solids=[];
+function addSolid(minX,maxX,minY,maxY,minZ,maxZ,mesh){ const s={minX,maxX,minY,maxY,minZ,maxZ,mesh,moving:false}; solids.push(s); return s; }
+function addFloor(x0,x1,zTop,zBot,color,thick=1){
+  const w=x1-x0,d=zTop-zBot;
+  const m=new THREE.Mesh(boxGeo,new THREE.MeshStandardMaterial({color,roughness:0.5,map:fleshMap(Math.max(1,w/5),Math.max(1,d/5))}));
+  m.scale.set(w,thick,d); m.position.set((x0+x1)/2,-thick/2,(zTop+zBot)/2); m.receiveShadow=true; scene.add(m);
+  return addSolid(x0,x1,-thick,0,zBot,zTop,m);
+}
+function staticGroundAt(x,z){
+  let best=-Infinity;
+  for(const s of solids){ if(s.moving) continue;
+    if(x>s.minX&&x<s.maxX&&z>s.minZ&&z<s.maxZ&&s.maxY<=0.01&&s.maxY>best) best=s.maxY; }
+  return best;
+}
+function abyss(zTop,zBot,hw){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(hw*2+4,zTop-zBot),new THREE.MeshBasicMaterial({color:0x0a0205}));
+  m.rotation.x=-Math.PI/2; m.position.set(0,-2.6,(zTop+zBot)/2); scene.add(m);
+}
+
+// =====================================================================
+// TUBES
+// =====================================================================
+function tubeRadius(hw){ return Math.sqrt(hw*hw+TUBE_CY*TUBE_CY)+0.6; }
+function buildTube(Z){
+  const R=tubeRadius(Z.hw); Z.R=R;
+  const len=Z.z0-Z.z1, vessel=Z.kind==='vessel';
+  const geo=new THREE.CylinderGeometry(R,R,len,48,Math.ceil(len/1.2),true);
+  const pos=geo.attributes.position, cols=new Float32Array(pos.count*3);
+  const base=new THREE.Color(Z.wall), c=new THREE.Color();
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+    const a=Math.atan2(z,x), w=y+Z.z1;
+    const n=vessel ? Math.sin(a*4+w*0.3)*0.4+Math.sin(w*0.9)*0.25
+                   : Math.sin(a*6+w*0.6)*0.5+Math.sin(a*13-w*1.1)*0.3+Math.sin(w*0.35+a*2)*0.4;
+    const r=R+n*(vessel?0.18:0.35);
+    pos.setX(i,Math.cos(a)*r); pos.setZ(i,Math.sin(a)*r);
+    const vein=Math.abs(Math.sin(a*9+Math.sin(w*0.45)*2.2));
+    let shade=0.78+0.18*n; if(vein<0.07) shade*=0.62;
+    c.copy(base).multiplyScalar(shade); cols[i*3]=c.r; cols[i*3+1]=c.g; cols[i*3+2]=c.b;
+  }
+  geo.setAttribute('color',new THREE.BufferAttribute(cols,3));
+  geo.computeVertexNormals(); geo.rotateX(Math.PI/2);
+  const mat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.BackSide,roughness:vessel?0.25:0.38,metalness:0,
+    emissive:new THREE.Color(Z.wall),emissiveIntensity:0.08,map:fleshMap(10,len/6)});
+  const mesh=new THREE.Mesh(geo,mat); mesh.position.set(0,TUBE_CY,(Z.z0+Z.z1)/2);
+  scene.add(mesh); Z.mesh=mesh; Z.mat=mat;
+}
+ZONES.forEach(Z=>{
+  buildTube(Z);
+  addSolid(-Z.hw-1.5,-Z.hw,-6,20,Z.z1,Z.z0,null);
+  addSolid(Z.hw,Z.hw+1.5,-6,20,Z.z1,Z.z0,null);
+});
+for(let i=0;i<LAST;i++){
+  const A=ZONES[i],B=ZONES[i+1],z=A.z1;
+  const n=Math.min(A.hw,B.hw),w=Math.max(A.hw,B.hw);
+  if(w>n){ addSolid(n,w+1.5,-6,20,z-0.3,z+0.3,null); addSolid(-w-1.5,-n,-6,20,z-0.3,z+0.3,null); }
+  const wide=A.R>B.R?A:B;
+  const ring=new THREE.Mesh(new THREE.RingGeometry(Math.min(A.R,B.R)-0.2,Math.max(A.R,B.R)+0.6,48),
+    new THREE.MeshStandardMaterial({color:wide.wall,roughness:0.5,side:THREE.DoubleSide}));
+  ring.position.set(0,TUBE_CY,z); scene.add(ring);
+  const sph=new THREE.Mesh(new THREE.TorusGeometry(Math.min(A.R,B.R)-0.1,0.45,10,48),
+    new THREE.MeshStandardMaterial({color:new THREE.Color(wide.wall).multiplyScalar(0.7),roughness:0.35}));
+  sph.position.set(0,TUBE_CY,z); scene.add(sph);
+}
+addSolid(-12,12,-6,20,3,4,null);
+addSolid(-12,12,-6,20,-533,-532.2,null);
+{
+  const R=ZONES[0].R;
+  const d=new THREE.Mesh(new THREE.CircleGeometry(R+0.5,40),new THREE.MeshBasicMaterial({color:0xfff1dc,fog:false}));
+  d.position.set(0,TUBE_CY,3.1); d.rotation.y=Math.PI; scene.add(d);
+  const lips=new THREE.Mesh(new THREE.TorusGeometry(R-0.4,0.9,12,48),new THREE.MeshStandardMaterial({color:0xc9505e,roughness:0.3}));
+  lips.position.set(0,TUBE_CY,2.8); lips.scale.set(1,0.8,1); scene.add(lips);
+}
+const portal=new THREE.Group();
+{
+  const R=ZONES[LAST].R;
+  portal.add(new THREE.Mesh(new THREE.CircleGeometry(R,40),new THREE.MeshBasicMaterial({color:0xffc8b0,fog:false})));
+  const h=halo(0xff7060,14,0.9); h.position.z=0.3; portal.add(h);
+  portal.position.set(0,TUBE_CY,-532.1); scene.add(portal);
+}
+
+// =====================================================================
+// ZONE GEOMETRY
+// =====================================================================
+const zi=id=>ZONES.findIndex(z=>z.id===id);
+const ZF=id=>ZONES[zi(id)].floor;
+
+// Mouth
+addFloor(-6.5,6.5,3,-36,ZF('mouth'));
+{
+  const im=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55,0.65,1.3,8),new THREE.MeshStandardMaterial({color:0xf4efe2,roughness:0.25}),28);
+  const d=new THREE.Object3D(); let k=0;
+  for(const s of [-1,1]) for(let j=0;j<14;j++){ d.position.set(s*6.35,0.55,-1-j*2.5); d.scale.set(1,1,1.2); d.updateMatrix(); im.setMatrixAt(k++,d.matrix); }
+  im.frustumCulled=false; scene.add(im);
+  const groove=new THREE.Mesh(boxGeo,new THREE.MeshStandardMaterial({color:0xc2606d,roughness:0.5}));
+  groove.scale.set(0.35,0.04,34); groove.position.set(0,0.01,-17); scene.add(groove);
+  const uv=new THREE.Mesh(new THREE.SphereGeometry(0.7,16,12),new THREE.MeshStandardMaterial({color:0xd45a6a,roughness:0.3}));
+  uv.scale.set(1,1.6,1); uv.position.set(0,6.2,-35); scene.add(uv);
+}
+
+// Pharynx: the airway opening (larynx) sits beside the food path
+addFloor(-5.5,5.5,-36,-44,ZF('pharynx'));
+addFloor(-1,5.5,-44,-48,ZF('pharynx'));
+addFloor(-5.5,5.5,-48,-56,ZF('pharynx'));
+const EPI={cx:-3,cz:-46,open:null,k:0,warn:false};
+{
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(2.9,2.9,9,24,1,true),new THREE.MeshStandardMaterial({color:0x5a1a24,roughness:0.5,side:THREE.BackSide,map:fleshMap(3,3)}));
+  shaft.position.set(-3,-4.5,-46); scene.add(shaft);
+  const cart=new THREE.MeshStandardMaterial({color:0xe8d6c8,roughness:0.4});
+  for(let k=0;k<5;k++){ const r=new THREE.Mesh(new THREE.TorusGeometry(2.8,0.14,6,24,Math.PI*1.6),cart); r.rotation.x=Math.PI/2; r.rotation.z=Math.PI*0.7; r.position.set(-3,-0.8-k*1.4,-46); scene.add(r); }
+  const pv=new THREE.Group(); pv.position.set(-3,0,-48); scene.add(pv);
+  const flap=new THREE.Mesh(boxGeo,new THREE.MeshStandardMaterial({color:0xe3a0a8,roughness:0.35,emissive:0x401010,emissiveIntensity:0.2}));
+  flap.scale.set(4,0.25,4); flap.position.set(0,-0.125,2); flap.castShadow=true; flap.receiveShadow=true; pv.add(flap);
+  EPI.pivot=pv;
+  EPI.s=addSolid(-5,-1,100,101,-48,-44,null); EPI.s.moving=true;
+  const lbl=halo(0x9fd0ff,2.4,0.35); lbl.position.set(-3,0.3,-46); scene.add(lbl); EPI.glow=lbl;
+}
+
+// Esophagus
+addFloor(-3.5,3.5,-56,-100,ZF('esophagus'));
+
+// Stomach
+addFloor(-10.5,10.5,-100,-106,ZF('stomach'));
+addFloor(-10.5,10.5,-162,-170,ZF('stomach'));
+const movers=[];
+const platMat=new THREE.MeshStandardMaterial({color:0xd08a62,roughness:0.45,map:fleshMap(1,1)});
+[{z:-110,x:0},{z:-115.5,x:0,amp:3,w:1.1,ph:0},{z:-121,x:3},{z:-126.5,x:0,amp:4,w:1.0,ph:1},{z:-132,x:-3},
+ {z:-137.5,x:-3,amp:3,w:1.4,ph:2},{z:-143,x:1},{z:-148.5,x:1,amp:4.5,w:1.2,ph:0.5},{z:-154,x:-2},{z:-159,x:0,amp:5,w:1.6,ph:0}]
+.forEach(p=>{
+  const S=3.5,T=0.6;
+  const m=new THREE.Mesh(boxGeo,platMat); m.scale.set(S,T,S); m.position.set(p.x,-T/2,p.z); m.castShadow=true; m.receiveShadow=true; scene.add(m);
+  const s=addSolid(p.x-S/2,p.x+S/2,-T,0,p.z-S/2,p.z+S/2,m);
+  if(p.amp){ s.moving=true; movers.push({s,mesh:m,x0:p.x,x:p.x,amp:p.amp,w:p.w,ph:p.ph}); }
+});
+const acidMat=new THREE.ShaderMaterial({
+  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uTime:{value:0}}]),
+  vertexShader:`uniform float uTime; varying vec2 vW;
+    #include <fog_pars_vertex>
+    void main(){ vec4 wp=modelMatrix*vec4(position,1.0); vW=wp.xz;
+      wp.y+=sin(wp.x*1.3+uTime*2.0)*0.06+cos(wp.z*1.1+uTime*1.7)*0.06;
+      vec4 mvPosition=viewMatrix*wp; gl_Position=projectionMatrix*mvPosition;
+      #include <fog_vertex>
+    }`,
+  fragmentShader:`uniform float uTime; varying vec2 vW;
+    #include <fog_pars_fragment>
+    void main(){ float n=sin(vW.x*2.1+uTime*1.3)*sin(vW.y*1.7-uTime*1.1)+0.5*sin((vW.x+vW.y)*3.7+uTime*2.3);
+      vec3 c=mix(vec3(0.22,0.5,0.04),vec3(0.78,1.0,0.28),smoothstep(-0.6,1.2,n));
+      c+=smoothstep(0.8,1.0,sin(vW.x*6.0+n*2.0)*sin(vW.y*6.0-n*2.0))*0.3;
+      gl_FragColor=vec4(c,1.0);
+      #include <fog_fragment>
+    }`,
+  fog:true});
+{
+  const acid=new THREE.Mesh(new THREE.PlaneGeometry(22,58,44,116),acidMat);
+  acid.rotation.x=-Math.PI/2; acid.position.set(0,-0.9,-134); scene.add(acid);
+  const im=new THREE.InstancedMesh(new THREE.TorusGeometry(ZONES[zi('stomach')].R-0.1,0.3,8,40),new THREE.MeshStandardMaterial({color:0xa9604a,roughness:0.4}),11);
+  const d=new THREE.Object3D();
+  for(let k=0;k<11;k++){ d.position.set(0,TUBE_CY,-104-k*6); d.updateMatrix(); im.setMatrixAt(k,d.matrix); }
+  im.frustumCulled=false; scene.add(im);
+}
+
+// Small intestine: duodenum (bile duct) then villi over gaps
+addFloor(-4.5,4.5,-170,-196,ZF('intestine'));
+[[-198.5,-208],[-210.5,-220],[-222.5,-231],[-233.5,-240]].forEach(([a,b])=>addFloor(-4.5,4.5,a,b,ZF('intestine'),3));
+abyss(-196,-233.5,4);
+{
+  const Z=ZONES[zi('intestine')], n=200;
+  const im=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07,0.13,0.7,5),new THREE.MeshStandardMaterial({color:0xe9a497,roughness:0.35}),n);
+  const d=new THREE.Object3D(),up=new V3(0,1,0),dir=new V3(); let k=0;
+  while(k<n){
+    const a=srand()*Math.PI*2, r=Z.R-0.25, y=TUBE_CY+Math.sin(a)*r; if(y<1.8) continue;
+    dir.set(-Math.cos(a),-Math.sin(a),0);
+    d.position.set(Math.cos(a)*r,y,-171-srand()*68); d.quaternion.setFromUnitVectors(up,dir); d.updateMatrix(); im.setMatrixAt(k++,d.matrix);
+  }
+  im.frustumCulled=false; scene.add(im);
+  const duct=new THREE.Mesh(new THREE.TorusGeometry(0.9,0.25,8,24),new THREE.MeshStandardMaterial({color:0x5c8a24,roughness:0.3,emissive:0x2a4a08,emissiveIntensity:0.6}));
+  duct.rotation.x=Math.PI/2; duct.position.set(0,TUBE_CY+Z.R-0.4,-180); scene.add(duct);
+  const g=halo(0x9dff4a,3,0.5); g.position.copy(duct.position); scene.add(g);
+}
+
+// Portal vein
+addFloor(-3.3,3.3,-240,-262,ZF('portal'));
+
+// Liver: lobules joined by narrow sinusoid bridges
+addFloor(-6.5,6.5,-262,-277,ZF('liver'));
+addFloor(-1.5,1.5,-277,-287,ZF('liver'),3);
+addFloor(-6.5,6.5,-287,-297,ZF('liver'));
+addFloor(1.25,3.75,-297,-304,ZF('liver'),3);
+addFloor(-6.5,6.5,-304,-312,ZF('liver'));
+abyss(-277,-304,6);
+
+// IVC, right heart, pulmonary artery
+addFloor(-3.7,3.7,-312,-334,ZF('ivc'));
+addFloor(-7.5,7.5,-334,-370,ZF('rheart'));
+addFloor(-3.7,3.7,-370,-390,ZF('pulmart'));
+
+// Lungs: alveolar islands
+addFloor(-8.5,8.5,-390,-396,ZF('lungs'));
+[[-3,4,-398.5,-403],[2,4,-405.5,-410],[5,3.5,-412.5,-416],[0,3.5,-418.8,-423],[-4,3.5,-425.8,-429.5],[0.5,3,-432.3,-436],[4,3,-438.8,-442]]
+  .forEach(([x,w,a,b])=>addFloor(x-w/2,x+w/2,a,b,ZF('lungs'),3));
+addFloor(-8.5,8.5,-444.5,-450,ZF('lungs'));
+abyss(-396,-444.5,8);
+{
+  const Z=ZONES[zi('lungs')], n=130;
+  const im=new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,10),new THREE.MeshStandardMaterial({color:0xf0a8ba,roughness:0.3,emissive:0x552030,emissiveIntensity:0.3}),n);
+  const d=new THREE.Object3D(); let k=0;
+  while(k<n){
+    const a=-0.25*Math.PI+srand()*1.5*Math.PI, r=Z.R-0.2, y=TUBE_CY+Math.sin(a)*r; if(y<2.2) continue;
+    const s=0.3+srand()*0.55; d.position.set(Math.cos(a)*r,y,-391-srand()*58); d.scale.set(s,s,s); d.updateMatrix(); im.setMatrixAt(k++,d.matrix);
+  }
+  im.frustumCulled=false; scene.add(im);
+}
+
+// Pulmonary veins, left heart, aorta
+addFloor(-3.7,3.7,-450,-470,ZF('pulmvein'));
+addFloor(-7.5,7.5,-470,-506,ZF('lheart'));
+addFloor(-4.1,4.1,-506,-532.2,ZF('aorta'));
+
+// =====================================================================
+// PLAYER ANT
+// =====================================================================
+function cylBetween(a,b,r,mat){
+  const d=new V3().subVectors(b,a),L=d.length();
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*0.8,L,6),mat);
+  m.position.copy(a).addScaledVector(d,0.5); m.quaternion.setFromUnitVectors(new V3(0,1,0),d.normalize()); m.castShadow=true; return m;
+}
+function buildAnt(){
+  const root=new THREE.Group(), body=new THREE.Group(); root.add(body);
+  const shell=new THREE.MeshStandardMaterial({color:0x3a1a0c,roughness:0.28,metalness:0.15});
+  const shell2=new THREE.MeshStandardMaterial({color:0x5c2a12,roughness:0.32,metalness:0.1});
+  const eyeM=new THREE.MeshStandardMaterial({color:0x080808,roughness:0.05,metalness:0.6});
+  const sph=new THREE.SphereGeometry(1,16,12);
+  const add=(mat,x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(sph,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;body.add(m);return m;};
+  add(shell2,0,0.37,-0.42,0.26,0.22,0.34); add(shell,0,0.32,-0.12,0.07,0.07,0.08);
+  add(shell,0,0.33,0.06,0.13,0.12,0.18); add(shell,0,0.39,0.32,0.17,0.15,0.16);
+  add(eyeM,0.12,0.42,0.37,0.05,0.06,0.05); add(eyeM,-0.12,0.42,0.37,0.05,0.06,0.05);
+  const mand=new THREE.ConeGeometry(0.03,0.13,6);
+  for(const s of [-1,1]){const m=new THREE.Mesh(mand,shell);m.position.set(s*0.06,0.3,0.47);m.rotation.set(Math.PI/2,0,-s*0.5);body.add(m);}
+  const antennae=[];
+  for(const s of [-1,1]){
+    const pv=new THREE.Group(); pv.position.set(s*0.07,0.49,0.38); body.add(pv);
+    const k=new V3(s*0.08,0.2,0.06),t=new V3(s*0.15,0.22,0.3);
+    pv.add(cylBetween(new V3(),k,0.016,shell)); pv.add(cylBetween(k,t,0.013,shell));
+    const tip=new THREE.Mesh(sph,shell); tip.scale.setScalar(0.025); tip.position.copy(t); pv.add(tip);
+    antennae.push(pv);
+  }
+  const legs=[],zs=[0.14,0.05,-0.04];
+  for(let i=0;i<3;i++) for(const s of [-1,1]){
+    const pv=new THREE.Group(); pv.position.set(s*0.08,0.3,zs[i]); body.add(pv);
+    const spread=(1-i)*0.15,knee=new V3(s*0.26,0.12,spread*0.8),foot=new V3(s*0.44,-0.3,spread*2.0);
+    pv.add(cylBetween(new V3(),knee,0.022,shell)); pv.add(cylBetween(knee,foot,0.017,shell));
+    legs.push({pv,s,phase:((i%2===0)===(s>0))?0:Math.PI});
+  }
+  scene.add(root); return {root,body,legs,antennae};
+}
+const ant=buildAnt();
+const P={pos:new V3(0,0,-1),vel:new V3(),grounded:false,ground:null,coyote:0,jumpBuf:0,yaw:Math.PI,invuln:0,health:100,walk:0,squash:1};
+const checkpoint=new V3(0,0,-1);
+
+// =====================================================================
+// PARTICLES (one pooled Points buffer)
+// =====================================================================
+const PMAX=800;
+const pPos=new Float32Array(PMAX*3),pCol=new Float32Array(PMAX*3),pSize=new Float32Array(PMAX),pAlpha=new Float32Array(PMAX);
+const pVel=new Float32Array(PMAX*3),pLife=new Float32Array(PMAX),pMaxL=new Float32Array(PMAX),pGrav=new Float32Array(PMAX),pSize0=new Float32Array(PMAX);
+let pNext=0;
+const pGeo=new THREE.BufferGeometry();
+pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+pGeo.setAttribute('pcolor',new THREE.BufferAttribute(pCol,3));
+pGeo.setAttribute('psize',new THREE.BufferAttribute(pSize,1));
+pGeo.setAttribute('palpha',new THREE.BufferAttribute(pAlpha,1));
+const pMat=new THREE.ShaderMaterial({
+  uniforms:{uPx:{value:400}},
+  vertexShader:`attribute vec3 pcolor; attribute float psize; attribute float palpha; uniform float uPx; varying vec3 vC; varying float vA;
+    void main(){ vC=pcolor; vA=palpha; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*mv; gl_PointSize=psize*uPx/max(-mv.z,0.1); }`,
+  fragmentShader:`varying vec3 vC; varying float vA;
+    void main(){ float r=length(gl_PointCoord-0.5); if(r>0.5) discard; gl_FragColor=vec4(vC,smoothstep(0.5,0.0,r)*vA); }`,
+  transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+const points=new THREE.Points(pGeo,pMat); points.frustumCulled=false; scene.add(points);
+const tmpC=new THREE.Color();
+function emit(x,y,z,n,color,spd,size,life,grav=6,up=0.4){
+  tmpC.set(color);
+  for(let i=0;i<n;i++){
+    const k=pNext; pNext=(pNext+1)%PMAX;
+    const u=Math.random()*2-1,th=Math.random()*6.2832,s=Math.sqrt(1-u*u),sp=spd*(0.35+0.65*Math.random());
+    pPos[k*3]=x;pPos[k*3+1]=y;pPos[k*3+2]=z;
+    pVel[k*3]=s*Math.cos(th)*sp; pVel[k*3+1]=u*sp+up*spd; pVel[k*3+2]=s*Math.sin(th)*sp;
+    pCol[k*3]=tmpC.r;pCol[k*3+1]=tmpC.g;pCol[k*3+2]=tmpC.b;
+    pLife[k]=pMaxL[k]=life*(0.6+0.4*Math.random()); pSize0[k]=size*(0.6+0.8*Math.random()); pGrav[k]=grav; pAlpha[k]=1;
+  }
+}
+function emitDir(x,y,z,vx,vy,vz,color,size,life){
+  tmpC.set(color); const k=pNext; pNext=(pNext+1)%PMAX;
+  pPos[k*3]=x;pPos[k*3+1]=y;pPos[k*3+2]=z; pVel[k*3]=vx;pVel[k*3+1]=vy;pVel[k*3+2]=vz;
+  pCol[k*3]=tmpC.r;pCol[k*3+1]=tmpC.g;pCol[k*3+2]=tmpC.b; pLife[k]=pMaxL[k]=life; pSize0[k]=size; pGrav[k]=0; pAlpha[k]=1;
+}
+function updateParticles(dt){
+  const drag=Math.exp(-1.5*dt);
+  for(let k=0;k<PMAX;k++){
+    if(pLife[k]<=0) continue;
+    pLife[k]-=dt;
+    if(pLife[k]<=0){pAlpha[k]=0;pSize[k]=0;continue;}
+    const i=k*3; pVel[i+1]-=pGrav[k]*dt;
+    if(pGrav[k]!==0){ pVel[i]*=drag; pVel[i+2]*=drag; }
+    pPos[i]+=pVel[i]*dt; pPos[i+1]+=pVel[i+1]*dt; pPos[i+2]+=pVel[i+2]*dt;
+    const t=pLife[k]/pMaxL[k]; pAlpha[k]=t; pSize[k]=pSize0[k]*(0.35+0.65*t);
+  }
+  pGeo.attributes.position.needsUpdate=true; pGeo.attributes.pcolor.needsUpdate=true;
+  pGeo.attributes.psize.needsUpdate=true; pGeo.attributes.palpha.needsUpdate=true;
+}
+function clearParticles(){ pLife.fill(0); pAlpha.fill(0); pSize.fill(0); }
+
+// =====================================================================
+// GAME STATE (declared before hazards use it)
+// =====================================================================
+let state='start', gt=0, elapsed=0, score=0, visited=0, trauma=0, zoneShown=-1, wind=0, lastZone=-1;
+let bannerTimer=null, flashV=0;
+const dv=(z,range)=>clamp(1-Math.abs(P.pos.z-z)/range,0,1);
+const beatPhase=()=>gt%1.0;   // 60 bpm, shared by valves, visuals and sound
+
+// =====================================================================
+// HAZARDS
+// =====================================================================
+function playerBoxHit(minX,maxX,minY,maxY,minZ,maxZ){
+  return P.pos.x-HW<maxX&&P.pos.x+HW>minX&&P.pos.y<maxY&&P.pos.y+HH>minY&&P.pos.z-HW<maxZ&&P.pos.z+HW>minZ;
+}
+function playerSphereHit(cx,cy,cz,r){
+  const dx=cx-clamp(cx,P.pos.x-HW,P.pos.x+HW),dy=cy-clamp(cy,P.pos.y,P.pos.y+HH),dz=cz-clamp(cz,P.pos.z-HW,P.pos.z+HW);
+  return dx*dx+dy*dy+dz*dz<r*r;
+}
+function overlapsSolid(s){
+  return P.pos.x-HW<s.maxX&&P.pos.x+HW>s.minX&&P.pos.z-HW<s.maxZ&&P.pos.z+HW>s.minZ&&P.pos.y<s.maxY-EPS&&P.pos.y+HH>s.minY+EPS;
+}
+
+// Mouth: chewing teeth
+const UPB=3.9, chompers=[];
+{
+  const gumM=new THREE.MeshStandardMaterial({color:0xc94f60,roughness:0.35});
+  const tg=new THREE.CylinderGeometry(1.0,0.85,2,8);
+  [[-10,2.8,0],[-18,2.5,0.9],[-26,2.15,1.6]].forEach(([z,period,off])=>{
+    const toothM=new THREE.MeshStandardMaterial({color:0xf6f1e4,roughness:0.22,emissive:0xff2020,emissiveIntensity:0});
+    const g=new THREE.Group();
+    const gum=new THREE.Mesh(boxGeo,gumM); gum.scale.set(12.8,1.4,2); gum.position.y=2.7; g.add(gum);
+    for(let k=0;k<5;k++){const t=new THREE.Mesh(tg,toothM);t.position.set(-4.8+k*2.4,1,0);t.scale.set(1,1,0.72);t.castShadow=true;g.add(t);}
+    g.position.set(0,UPB,z); scene.add(g);
+    chompers.push({g,z,period,off,down:false,warned:false,mat:toothM});
+  });
+}
+function updateChompers(){
+  for(const c of chompers){
+    const t=(gt+c.off)%c.period, up=c.period-1.3;
+    let b,warn=0;
+    if(t<up) b=UPB;
+    else if(t<up+0.5){ warn=(t-up)/0.5; b=UPB-0.35*warn; }
+    else if(t<up+0.65){ const k=(t-up-0.5)/0.15; b=(UPB-0.35)*(1-k*k); }
+    else if(t<up+1.0) b=0;
+    else { const k=(t-up-1.0)/0.3; b=UPB*k*(2-k); }
+    if(warn>0&&!c.warned&&state==='play') Sfx.rattle(dv(c.z,16));
+    c.warned=warn>0;
+    const down=b<0.05;
+    if(down&&!c.down&&state==='play'){
+      const v=dv(c.z,16); Sfx.chomp(v);
+      if(v>0){ addShake(0.28*v); for(let x=-5;x<=5;x+=2.5) emit(x,0.1,c.z+(Math.random()-0.5),4,0xffe0e6,3,0.18,0.5,5,0.6); }
+    }
+    c.down=down;
+    c.g.position.y=b; c.g.position.x=warn>0?Math.sin(gt*90)*0.06*warn:0; c.mat.emissiveIntensity=warn*0.35;
+    if(playerBoxHit(-6.5,6.5,b,b+2,c.z-0.72,c.z+0.72)) hurt(20,0,P.pos.z>c.z?8:-8,3.5);
+  }
+}
+
+// Pharynx: breathing pulls toward the airway; swallowing closes the epiglottis
+function updateEpiglottis(h,inPharynx){
+  const t=gt%5, open=t>=2.7, warn=t>=2.2&&t<2.7;
+  EPI.k+=((open?1:0)-EPI.k)*(1-Math.exp(-8*h));
+  EPI.pivot.rotation.x=-1.35*EPI.k+(warn?Math.sin(gt*60)*0.05:0);
+  EPI.glow.material.opacity=0.12+0.35*EPI.k;
+  if(open!==EPI.open){
+    EPI.open=open; const s=EPI.s, v=dv(EPI.cz,18);
+    if(open){ s.minY=100; s.maxY=101; if(P.ground===s){P.ground=null;P.grounded=false;} if(state==='play') Sfx.whoosh(v); }
+    else { s.minY=-0.3; s.maxY=0; if(overlapsSolid(s)){ P.pos.y=0; P.vel.y=Math.max(0,P.vel.y); } if(state==='play'){ Sfx.squelch(v); Sfx.gulp(v); } }
+  }
+  EPI.warn=warn;
+  if(open&&inPharynx){
+    const dx=EPI.cx-P.pos.x, dz=EPI.cz-P.pos.z, d=Math.hypot(dx,dz);
+    if(d<7&&d>0.05){ const f=10*(1-d/7); return [dx/d*f,dz/d*f]; }
+  }
+  return null;
+}
+
+// Sphincters and heart valves: timed gates that block when shut
+const gates=[];
+function addGate(z,zid,kind,label,openFn){
+  const Z=ZONES[zi(zid)], hw=Z.hw;
+  const s=addSolid(-hw,hw,100,101,z-0.3,z+0.3,null); s.moving=true;
+  const g={z,s,kind,label,openFn,k:0,closed:null,parts:[]};
+  if(kind==='valve'){
+    const m=new THREE.MeshStandardMaterial({color:0xf2d6d0,roughness:0.3,transparent:true,opacity:0.9,side:THREE.DoubleSide,emissive:0x401020,emissiveIntensity:0.3});
+    for(const side of [-1,1]){
+      const pv=new THREE.Group(); pv.position.set(side*hw,0,z); scene.add(pv);
+      const leaf=new THREE.Mesh(boxGeo,m); leaf.scale.set(hw,4.4,0.18); leaf.position.set(-side*hw/2,2.2,0); leaf.castShadow=true; pv.add(leaf);
+      g.parts.push({pv,side});
+    }
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(Z.R-0.4,0.3,8,40),new THREE.MeshStandardMaterial({color:0xe8c0b8,roughness:0.4}));
+    ring.position.set(0,TUBE_CY,z); scene.add(ring);
+  } else {
+    const m=new THREE.MeshStandardMaterial({color:new THREE.Color(Z.wall).multiplyScalar(0.8),roughness:0.35,side:THREE.DoubleSide});
+    const disc=new THREE.Mesh(new THREE.CircleGeometry(Z.R+0.2,40),m); disc.position.set(0,TUBE_CY,z); scene.add(disc);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(Z.R-0.3,0.55,10,40),m); ring.position.set(0,TUBE_CY,z); scene.add(ring);
+    g.disc=disc;
+  }
+  gates.push(g); return g;
+}
+addGate(-98.5,'esophagus','sphincter','Lower esophageal sphincter',()=>(gt%3.2)<1.8);
+addGate(-168.5,'stomach','sphincter','Pyloric sphincter',()=>((gt+1.3)%3.6)<1.8);
+addGate(-348,'rheart','valve','Tricuspid valve',()=>beatPhase()>=0.36);
+addGate(-368,'rheart','valve','Pulmonary valve',()=>{const p=beatPhase();return p>=0.04&&p<0.4;});
+addGate(-482,'lheart','valve','Mitral valve',()=>beatPhase()>=0.36);
+addGate(-504,'lheart','valve','Aortic valve',()=>{const p=beatPhase();return p>=0.04&&p<0.4;});
+function updateGates(h){
+  for(const g of gates){
+    const open=g.openFn();
+    g.k+=((open?0:1)-g.k)*(1-Math.exp(-(open?12:22)*h));
+    const closed=g.k>0.5;
+    if(closed!==g.closed){
+      g.closed=closed; const s=g.s;
+      if(closed){
+        s.minY=-6; s.maxY=20;
+        if(overlapsSolid(s)){ const side=P.pos.z>g.z?1:-1; P.pos.z=side>0?s.maxZ+HW:s.minZ-HW; P.vel.z=side*4; addShake(0.15); }
+      } else { s.minY=100; s.maxY=101; }
+      if(state==='play'){ const v=dv(g.z,20); if(g.kind==='valve') Sfx.valve(v); else Sfx.squelch(v); }
+    }
+    if(g.kind==='valve') for(const p of g.parts) p.pv.rotation.y=-p.side*(1-g.k)*1.35;
+    else g.disc.scale.setScalar(Math.max(0.001,g.k));
+  }
+}
+
+// Esophagus: peristaltic waves (pooled)
+const ridges=[];
+{
+  const R=ZONES[zi('esophagus')].R;
+  const ringM=new THREE.MeshStandardMaterial({color:0xa9445a,roughness:0.35,emissive:0x501020,emissiveIntensity:0.35});
+  const logM=new THREE.MeshStandardMaterial({color:0xb5485f,roughness:0.35});
+  const ringG=new THREE.TorusGeometry(R-0.5,0.45,8,40),logG=new THREE.CylinderGeometry(0.28,0.28,6.3,12);
+  for(let i=0;i<8;i++){
+    const g=new THREE.Group();
+    const r=new THREE.Mesh(ringG,ringM); r.position.y=TUBE_CY; g.add(r);
+    const l=new THREE.Mesh(logG,logM); l.rotation.z=Math.PI/2; l.position.y=0.28; l.castShadow=true; g.add(l);
+    g.visible=false; scene.add(g); ridges.push({g,active:false,z:0,speed:0,near:false});
+  }
+}
+let ridgeT=0;
+function updateRidges(h){
+  ridgeT-=h;
+  if(ridgeT<=0){
+    const r=ridges.find(o=>!o.active);
+    if(r){ r.active=true; r.z=-93.5; r.speed=6+Math.random()*2.2; r.g.visible=true; r.near=false; }
+    ridgeT=1.0+Math.random()*0.8;
+  }
+  for(const r of ridges){ if(!r.active) continue;
+    r.z+=r.speed*h; r.g.position.z=r.z;
+    if(r.z>-57){ r.active=false; r.g.visible=false; continue; }
+    const near=Math.abs(r.z-P.pos.z)<4;
+    if(near&&!r.near&&state==='play') Sfx.whoosh(0.8);
+    r.near=near;
+    if(playerBoxHit(-3,3,0,0.56,r.z-0.28,r.z+0.28)) hurt(12,0,7,5);
+  }
+}
+
+// Heart chambers: blood cells swirling across (pooled)
+const CHAMBERS={rheart:[[-336,-346.5],[-349.5,-364]],lheart:[[-472,-480.5],[-483.5,-500]]};
+const cells=[];
+{
+  const m=new THREE.MeshStandardMaterial({color:0xd01a2a,roughness:0.28,emissive:0x400006,emissiveIntensity:0.5});
+  const tg=new THREE.TorusGeometry(0.55,0.3,10,22),cg=new THREE.SphereGeometry(0.5,12,10);
+  for(let i=0;i<20;i++){
+    const g=new THREE.Group(),inner=new THREE.Group(); g.add(inner);
+    const t=new THREE.Mesh(tg,m); t.castShadow=true; inner.add(t);
+    const c=new THREE.Mesh(cg,m); c.scale.set(1,1,0.35); inner.add(c);
+    g.visible=false; scene.add(g); cells.push({g,inner,active:false,x:0,z:0,r:0.85,speed:0,dir:1,rot:0,hw:7});
+  }
+}
+let cellT=0;
+function updateCells(h,zid){
+  const ch=CHAMBERS[zid];
+  if(ch){
+    cellT-=h;
+    if(cellT<=0){
+      cellT=(zid==='lheart'?0.36:0.46)+Math.random()*0.2;
+      const z=P.pos.z-2-Math.random()*9;
+      const inCh=ch.some(([a,b])=>z<a&&z>b);
+      const c=cells.find(o=>!o.active);
+      if(c&&inCh){
+        const s=0.8+Math.random()*0.35, hw=ZONES[zi(zid)].hw;
+        c.active=true; c.r=0.85*s; c.dir=Math.random()<0.5?1:-1; c.hw=hw; c.x=-c.dir*(hw-0.5); c.z=z;
+        c.speed=(zid==='lheart'?4:3)+Math.random()*2.5; c.g.scale.setScalar(s); c.g.visible=true;
+      }
+    }
+  }
+  for(const c of cells){ if(!c.active) continue;
+    c.x+=c.dir*c.speed*h; c.rot+=c.speed*h/c.r;
+    c.g.position.set(c.x,c.r,c.z); c.inner.rotation.z=-c.dir*c.rot;
+    if(c.dir*c.x>c.hw-0.4){ c.active=false; c.g.visible=false; continue; }
+    if(playerSphereHit(c.x,c.r,c.z,c.r*0.85)) hurt(15,c.dir*6,0,4);
+  }
+}
+
+// Duodenum: bile drops from the bile duct (pooled)
+const drops=[];
+{
+  const dm=new THREE.MeshStandardMaterial({color:0x7dcf3a,roughness:0.15,emissive:0x2f6a10,emissiveIntensity:0.6});
+  const mm=new THREE.MeshBasicMaterial({color:0x9dff4a,transparent:true,opacity:0.5,depthWrite:false});
+  const dg=new THREE.SphereGeometry(0.36,12,10),mg=new THREE.RingGeometry(0.32,0.5,24);
+  for(let i=0;i<16;i++){
+    const d=new THREE.Mesh(dg,dm); d.scale.set(1,1.5,1); d.castShadow=true; d.visible=false; scene.add(d);
+    const mk=new THREE.Mesh(mg,mm.clone()); mk.rotation.x=-Math.PI/2; mk.visible=false; scene.add(mk);
+    drops.push({d,mk,active:false,x:0,y:0,z:0,vy:0,gh:0});
+  }
+}
+let dropT=0;
+function updateDrops(h){
+  if(P.pos.z<-171&&P.pos.z>-196){
+    dropT-=h;
+    if(dropT<=0){
+      dropT=0.3;
+      const o=drops.find(q=>!q.active), z=P.pos.z-1.5-Math.random()*8;
+      if(o&&z>-195.5){
+        o.active=true; o.x=clamp(P.pos.x+(Math.random()-0.5)*5,-3.5,3.5); o.z=z; o.y=7.8; o.vy=0;
+        o.gh=staticGroundAt(o.x,o.z); if(o.gh===-Infinity) o.gh=-3;
+        o.d.visible=true; o.mk.visible=o.gh>-1; o.mk.position.set(o.x,0.03,o.z);
+        if(state==='play') Sfx.drip(0.5);
+      }
+    }
+  }
+  for(const o of drops){ if(!o.active) continue;
+    o.vy-=20*h; o.y+=o.vy*h; o.d.position.set(o.x,o.y,o.z);
+    const k=clamp(1-(o.y-o.gh)/7.8,0,1); o.mk.material.opacity=0.2+0.6*k; o.mk.scale.setScalar(0.6+0.8*k);
+    if(o.y<=o.gh+0.15){
+      if(o.gh>-1){ emit(o.x,0.15,o.z,12,0x9dff4a,3.2,0.16,0.5,9,0.7); if(state==='play') Sfx.splash(dv(o.z,12)); }
+      o.active=false; o.d.visible=false; o.mk.visible=false; continue;
+    }
+    if(playerSphereHit(o.x,o.y,o.z,0.42)){ hurt(15,0,3,5); emit(o.x,o.y,o.z,10,0x9dff4a,3,0.16,0.5,9,0.5); o.active=false; o.d.visible=false; o.mk.visible=false; }
+  }
+}
+
+// Swaying hazards: villi (intestine) and Kupffer cells (liver)
+const swayers=[];
+{
+  const vm=new THREE.MeshStandardMaterial({color:0xf0a090,roughness:0.3,emissive:0x602018,emissiveIntensity:0.3});
+  const cg=new THREE.CylinderGeometry(0.33,0.38,2.0,12),sg=new THREE.SphereGeometry(0.42,12,10);
+  [-202,-205.5,-214,-217.5,-226,-229].forEach(z=>{
+    const g=new THREE.Group();
+    const c=new THREE.Mesh(cg,vm); c.position.y=1.0; c.castShadow=true; g.add(c);
+    const s=new THREE.Mesh(sg,vm); s.position.y=2.05; s.castShadow=true; g.add(s);
+    g.position.z=z; scene.add(g);
+    swayers.push({type:'villus',g,z,x:0,amp:2.8,w:1.4+srand()*1.2,ph:srand()*6.28});
+  });
+  const km=new THREE.MeshStandardMaterial({color:0xf2eee4,roughness:0.5,emissive:0x303828,emissiveIntensity:0.4});
+  const kg=new THREE.SphereGeometry(0.6,14,12),kb=new THREE.SphereGeometry(0.22,8,6);
+  [-268,-272.5,-291,-294.5,-307.5].forEach((z,i)=>{
+    const g=new THREE.Group(); const b=new THREE.Mesh(kg,km); b.position.y=0.6; b.castShadow=true; g.add(b);
+    for(let k=0;k<6;k++){ const a=k/6*6.28, q=new THREE.Mesh(kb,km); q.position.set(Math.cos(a)*0.55,0.6+Math.sin(a*2)*0.2,Math.sin(a)*0.55); g.add(q); }
+    g.position.z=z; scene.add(g);
+    swayers.push({type:'kupffer',g,z,x:0,amp:i===4?2.2:4.2,w:1.1+srand()*0.8,ph:srand()*6.28});
+  });
+}
+function updateSwayers(){
+  for(const v of swayers){
+    if(Math.abs(v.z-P.pos.z)>40) continue;
+    v.x=Math.sin(gt*v.w+v.ph)*v.amp; v.g.position.x=v.x;
+    if(v.type==='villus'){
+      v.g.rotation.z=-Math.cos(gt*v.w+v.ph)*0.18;
+      if(playerBoxHit(v.x-0.38,v.x+0.38,0,2.45,v.z-0.38,v.z+0.38)) hurt(15,Math.sign(P.pos.x-v.x||1)*7,0,4);
+    } else {
+      v.g.rotation.y=gt*1.5; const sq=1+Math.sin(gt*6+v.ph)*0.08; v.g.scale.set(sq,1/sq,sq);
+      if(playerSphereHit(v.x,0.6,v.z,0.75)) hurt(15,Math.sign(P.pos.x-v.x||1)*7,0,4);
+    }
+  }
+}
+
+// =====================================================================
+// PICKUPS & ORGAN RINGS
+// =====================================================================
+const nutrients=[];
+ZONES.forEach((Z,i)=>{
+  for(let z=Z.z0-4;z>Z.z1+3;z-=4.5){
+    for(let t=0;t<8;t++){
+      const x=(srand()*2-1)*(Z.hw-1);
+      if(staticGroundAt(x,z)===0){ nutrients.push({x,y:srand()<0.25?1.9:0.8,z,taken:false,kind:molKind(i)}); break; }
+    }
+  }
+});
+const nutMesh=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.2,0),
+  new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x222222,flatShading:true,roughness:0.3}),nutrients.length);
+nutrients.forEach((n,i)=>{ tmpC.set(MOL_COL[n.kind]).multiplyScalar(1.6); nutMesh.setColorAt(i,tmpC); });
+nutMesh.frustumCulled=false; scene.add(nutMesh);
+const dummy=new THREE.Object3D();
+
+function makeIcon(id,color){
+  const g=new THREE.Group();
+  const m=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:0.45,roughness:0.3});
+  const S=r=>new THREE.SphereGeometry(r,16,12);
+  const mesh=(geo,x=0,y=0,z=0)=>{const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);g.add(q);return q;};
+  if(id==='mouth'){ mesh(new THREE.BoxGeometry(0.6,0.5,0.4),0,0.15); mesh(new THREE.ConeGeometry(0.13,0.45,8),-0.17,-0.28).rotation.x=Math.PI; mesh(new THREE.ConeGeometry(0.13,0.45,8),0.17,-0.28).rotation.x=Math.PI; }
+  else if(id==='pharynx'){ mesh(new THREE.CylinderGeometry(0.1,0.1,0.5),0,0.3); const a=mesh(new THREE.CylinderGeometry(0.09,0.09,0.55),-0.17,-0.15); a.rotation.z=-0.6; const b=mesh(new THREE.CylinderGeometry(0.09,0.09,0.55),0.17,-0.15); b.rotation.z=0.6; }
+  else if(id==='esophagus'){ for(let k=0;k<3;k++) mesh(new THREE.TorusGeometry(0.32,0.08,8,24),0,-0.3+k*0.3).rotation.x=Math.PI/2; }
+  else if(id==='lungs'){ mesh(S(0.3),-0.24,0).scale.set(0.8,1.3,0.7); mesh(S(0.3),0.24,0).scale.set(0.8,1.3,0.7); mesh(new THREE.CylinderGeometry(0.05,0.05,0.4),0,0.45); }
+  else if(id==='rheart'||id==='lheart'){ mesh(S(0.26),-0.18,0.12); mesh(S(0.26),0.18,0.12); mesh(new THREE.ConeGeometry(0.4,0.6,16),0,-0.28).rotation.x=Math.PI; }
+  else if(id==='stomach'){ mesh(new THREE.TorusGeometry(0.32,0.16,10,24,Math.PI*1.4)).rotation.z=0.6; }
+  else if(id==='liver'){ mesh(S(0.4)).scale.set(1.4,0.6,0.7); }
+  else { mesh(new THREE.TorusKnotGeometry(0.28,0.08,64,8,2,3)); }
+  return g;
+}
+const beacons=[];
+ZONES.forEach((Z,i)=>{
+  if(Z.kind!=='organ') return;
+  const z=Z.bz;
+  const ringM=new THREE.MeshBasicMaterial({color:Z.accent,transparent:true,opacity:0.85});
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(Z.R-0.9,0.09,8,64),ringM); ring.position.set(0,TUBE_CY,z); scene.add(ring);
+  const icon=makeIcon(Z.id,Z.accent); icon.position.set(0,2.7,z); scene.add(icon);
+  const h=halo(Z.accent,3.4,0.55); h.position.set(0,2.7,z); scene.add(h);
+  const pad=new THREE.Mesh(new THREE.RingGeometry(0.9,1.3,40),new THREE.MeshBasicMaterial({color:Z.accent,transparent:true,opacity:0.5,depthWrite:false}));
+  pad.rotation.x=-Math.PI/2; pad.position.set(0,0.02,z); scene.add(pad);
+  beacons.push({z,zi:i,ringM,icon,h,pad,visited:false,pop:0});
+});
+
+// =====================================================================
+// DAMAGE / FLOW HELPERS
+// =====================================================================
+function addShake(a){ trauma=Math.min(1,trauma+a); }
+function flash(v){ flashV=Math.max(flashV,v); }
+function addScore(n){ score+=n; const el=$('score'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+function hurt(dmg,kx,kz,ky){
+  if(P.invuln>0||state!=='play') return;
+  P.health-=dmg; P.invuln=1.2;
+  P.vel.set(kx,ky,kz); P.grounded=false; P.ground=null; P.coyote=0;
+  addShake(0.55); flash(0.9); Sfx.hurt();
+  emit(P.pos.x,P.pos.y+0.35,P.pos.z,18,0xff3040,4,0.14,0.6,8,0.5);
+  if(P.health<=0){ P.health=0; endGame(false); }
+}
+function fallRespawn(kind){
+  if(state!=='play') return;
+  const col=kind==='acid'?0xb8ff5a:kind==='cough'?0xcfe6ff:0x8a90c0;
+  emit(P.pos.x,Math.max(P.pos.y,-0.9),P.pos.z,26,col,4,0.2,0.8,6,0.9);
+  const dmg=kind==='acid'?25:kind==='cough'?15:20;
+  P.health-=dmg; addShake(0.6); flash(1);
+  if(kind==='acid') Sfx.sizzle(); else if(kind==='cough') Sfx.cough(); else Sfx.fall();
+  if(P.health<=0){ P.health=0; endGame(false); return; }
+  if(kind==='cough') showBanner('Wrong pipe!','\u2212'+dmg+' health','That opening was the larynx, the way into the trachea and lungs. Only air goes there, so you got coughed back up.');
+  else if(kind==='acid') showBanner('Acid bath','\u2212'+dmg+' health','Stomach acid has a pH of about 1.5 to 3.5. Mucus protects the stomach lining from it, but not ants.');
+  P.pos.copy(checkpoint); P.vel.set(0,0,0); P.invuln=1.5; P.grounded=false; P.ground=null;
+  snapCamera();
+}
+function visitBeacon(b){
+  b.visited=true; b.pop=1; visited++;
+  const Z=ZONES[b.zi];
+  addScore(500); Sfx.organ();
+  checkpoint.set(0,0,b.z-1.2);
+  b.ringM.color.set(0xffd36b);
+  emit(0,2.7,b.z,70,Z.accent,7,0.22,1.2,3,0.2); emit(0,2.7,b.z,30,0xffd36b,4,0.3,1.4,1,0.1);
+  addShake(0.2);
+  showBanner(Z.name,'+500 \u00b7 organ '+visited+' of '+ORGAN_COUNT,Z.fact);
+  const el=$('m_'+Z.id); if(el) el.classList.add('done');
+  if(Z.id==='lungs') $('m_lungs2').classList.add('done');
+}
+function showBanner(t,pts,fact){
+  $('bname').textContent=t; $('bpts').textContent=pts; $('bfact').textContent=fact;
+  const el=$('banner'); el.classList.add('show');
+  clearTimeout(bannerTimer); bannerTimer=setTimeout(()=>el.classList.remove('show'),4200);
+}
+
+// =====================================================================
+// PHYSICS STEP
+// =====================================================================
+function moveAxis(ax,d){
+  P.pos[ax]+=d;
+  for(let i=0;i<solids.length;i++){
+    const s=solids[i]; if(!overlapsSolid(s)) continue;
+    if(ax==='x'){ P.pos.x=d>0?s.minX-HW:s.maxX+HW; P.vel.x=0; }
+    else if(ax==='z'){ P.pos.z=d>0?s.minZ-HW:s.maxZ+HW; P.vel.z=0; }
+    else { if(d<0){ P.pos.y=s.maxY; P.grounded=true; P.ground=s; } else P.pos.y=s.minY-HH-EPS; P.vel.y=0; }
+  }
+}
+const input={up:false,down:false,left:false,right:false};
+const keys={};
+let landSfx=0;
+function step(h){
+  gt+=h; elapsed+=h;
+  const cz=zoneAt(P.pos.z), Z=ZONES[cz], Zid=Z.id;
+
+  for(const m of movers){
+    const nx=m.x0+Math.sin(gt*m.w+m.ph)*m.amp, dx=nx-m.x; m.x=nx;
+    const s=m.s; s.minX+=dx; s.maxX+=dx; m.mesh.position.x=nx;
+    if(P.ground===s) P.pos.x+=dx; else if(overlapsSolid(s)) P.pos.x=dx>0?s.maxX+HW:s.minX-HW;
+  }
+  updateGates(h);
+  const suction=updateEpiglottis(h,Zid==='pharynx');
+
+  let ix=(input.right||keys.KeyD||keys.ArrowRight?1:0)-(input.left||keys.KeyA||keys.ArrowLeft?1:0);
+  let iz=(input.down||keys.KeyS||keys.ArrowDown?1:0)-(input.up||keys.KeyW||keys.ArrowUp?1:0);
+  const il=Math.hypot(ix,iz); if(il>0){ix/=il;iz/=il;}
+  const k=P.grounded?9:3, a=1-Math.exp(-k*h);
+  P.vel.x+=(ix*MAXS-P.vel.x)*a; P.vel.z+=(iz*MAXS-P.vel.z)*a;
+  wind=Zid==='lungs'?6*Math.sin(gt*Math.PI*2/4.5):0;
+  P.vel.x+=wind*h;
+  if(Z.current) P.vel.z-=Z.current*h;
+  if(suction){ P.vel.x+=suction[0]*h; P.vel.z+=suction[1]*h; }
+  P.vel.y=Math.max(P.vel.y-GRAV*h,-30);
+
+  P.coyote=P.grounded?0.1:P.coyote-h;
+  P.jumpBuf-=h;
+  if(P.jumpBuf>0&&P.coyote>0){ P.vel.y=JUMPV; P.coyote=0; P.jumpBuf=0; P.squash=1.25; Sfx.jump(); emit(P.pos.x,0.05+P.pos.y,P.pos.z,6,0xffffff,1.5,0.1,0.35,2,0.3); }
+
+  const wasGrounded=P.grounded, vyBefore=P.vel.y;
+  moveAxis('x',P.vel.x*h);
+  moveAxis('z',P.vel.z*h);
+  P.grounded=false; P.ground=null;
+  moveAxis('y',P.vel.y*h);
+  if(P.grounded&&!wasGrounded&&vyBefore<-7){ P.squash=0.72; landSfx=clamp(-vyBefore/14,0.3,1); emit(P.pos.x,P.pos.y+0.05,P.pos.z,8,0xf0d0d0,1.8,0.12,0.4,3,0.2); }
+
+  if(P.invuln>0) P.invuln-=h;
+
+  if(P.pos.z>-40) updateChompers();
+  updateRidges(h);
+  updateCells(h,Zid);
+  updateDrops(h);
+  updateSwayers();
+  if(state!=='play') return;
+
+  const cy=P.pos.y+0.3;
+  for(const n of nutrients){
+    if(n.taken) continue;
+    const dx=n.x-P.pos.x,dy=n.y-cy,dz=n.z-P.pos.z;
+    if(dx*dx+dy*dy+dz*dz<0.5){ n.taken=true; addScore(25); P.health=Math.min(100,P.health+3); Sfx.pickup(n.kind); emit(n.x,n.y,n.z,22,MOL_COL[n.kind],3.5,0.14,0.55,4,0.3); }
+  }
+  for(const b of beacons) if(!b.visited&&P.pos.z<b.z) visitBeacon(b);
+
+  if(cz!==lastZone){
+    lastZone=cz;
+    if(Z.kind==='vessel'&&!Z.seen){ Z.seen=true; Sfx.vessel(); showBanner(Z.name,'connecting blood vessel',Z.fact); }
+  }
+
+  if(P.pos.y<-1.6) fallRespawn(Zid==='pharynx'&&P.pos.x<-0.8?'cough':'fall');
+  else if(Zid==='stomach'&&P.pos.y<-0.6) fallRespawn('acid');
+
+  if(visited===ORGAN_COUNT&&P.pos.z<-529) endGame(true);
+}
+
+// =====================================================================
+// CAMERA
+// =====================================================================
+const camTarget=new V3(),lookT=new V3(),desired=new V3(),lookDes=new V3();
+function chaseDesired(){
+  desired.set(P.pos.x*0.6,Math.max(P.pos.y,-0.4)+2.6,Math.min(P.pos.z+5.2,2.7));
+  lookDes.set(P.pos.x*0.8,Math.max(P.pos.y,-0.4)+0.6,P.pos.z-2.5);
+}
+function snapCamera(){ chaseDesired(); camTarget.copy(desired); lookT.copy(lookDes); }
+function updateCamera(dt){
+  if(state==='start'){
+    const t=performance.now()/1000;
+    desired.set(1.6+Math.sin(t*0.3)*0.6,1.2,-4.6); lookDes.set(0,0.5,-1);
+    camTarget.lerp(desired,1-Math.exp(-3*dt)); lookT.lerp(lookDes,1-Math.exp(-3*dt));
+  } else {
+    chaseDesired();
+    camTarget.lerp(desired,1-Math.exp(-(state==='play'?5.5:1.5)*dt));
+    lookT.lerp(lookDes,1-Math.exp(-8*dt));
+  }
+  camera.position.copy(camTarget);
+  const sh=trauma*trauma*0.5;
+  if(sh>0.001){ camera.position.x+=(Math.random()*2-1)*sh; camera.position.y+=(Math.random()*2-1)*sh; }
+  camera.lookAt(lookT);
+  trauma=Math.max(0,trauma-dt*1.7);
+  const fov=62+Math.hypot(P.vel.x,P.vel.z)*0.8;
+  if(Math.abs(camera.fov-fov)>0.05){ camera.fov+=(fov-camera.fov)*(1-Math.exp(-4*dt)); camera.updateProjectionMatrix(); updatePx(); }
+}
+
+// =====================================================================
+// PER-FRAME VISUALS + AMBIENT SOUND
+// =====================================================================
+const zoneFog=new THREE.Color(),zoneHemi=new THREE.Color(),WHITE=new THREE.Color(0xffffff);
+function angleLerp(a,b,t){ const d=((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI; return a+d*t; }
+let lastPh=0, stepIdx=0, ambT=0;
+function updateVisuals(dt){
+  const t=performance.now()/1000;
+  const hs=Math.hypot(P.vel.x,P.vel.z);
+  const cz=zoneAt(P.pos.z), Z=ZONES[cz], playing=state==='play';
+
+  // ant
+  if(hs>0.6) P.yaw=angleLerp(P.yaw,Math.atan2(P.vel.x,P.vel.z),1-Math.exp(-12*dt));
+  ant.root.position.copy(P.pos); ant.root.rotation.y=P.yaw;
+  const amt=P.grounded?clamp(hs/MAXS,0,1):0.25;
+  P.walk+=dt*(4+hs*2.6)*(P.grounded?1:0.4);
+  for(const L of ant.legs){ const ph=P.walk+L.phase; L.pv.rotation.y=Math.sin(ph)*0.5*amt; L.pv.rotation.z=L.s*Math.max(0,Math.cos(ph))*0.3*amt; }
+  ant.antennae.forEach((a,i)=>{a.rotation.x=Math.sin(t*5+i)*0.12-hs*0.02; a.rotation.y=Math.sin(t*3.3+i*2)*0.12;});
+  P.squash+=(1-P.squash)*(1-Math.exp(-10*dt));
+  ant.body.scale.set(1/Math.sqrt(P.squash),P.squash,1/Math.sqrt(P.squash));
+  ant.body.position.y=P.grounded?Math.abs(Math.sin(P.walk))*0.03*amt:0;
+  ant.body.rotation.x=P.grounded?0:clamp(-P.vel.y*0.03,-0.35,0.35);
+  ant.root.visible=P.invuln<=0||Math.floor(P.invuln*14)%2===0||!playing;
+
+  // footsteps & landing
+  const si=Math.floor(P.walk/Math.PI);
+  if(si!==stepIdx){ stepIdx=si; if(playing&&P.grounded&&hs>1.2) Sfx.step(Z.kind!=='vessel'); }
+  if(landSfx>0){ Sfx.land(landSfx); landSfx=0; }
+
+  sun.position.set(P.pos.x+5,P.pos.y+16,P.pos.z+8); sun.target.position.copy(P.pos);
+  lamp.position.set(P.pos.x,P.pos.y+2.4,P.pos.z-1.5);
+
+  zoneFog.set(Z.fog); fogCol.lerp(zoneFog,1-Math.exp(-2*dt));
+  zoneHemi.set(Z.wall).lerp(WHITE,0.55); hemi.color.lerp(zoneHemi,1-Math.exp(-2*dt));
+  hemi.groundColor.copy(fogCol); lamp.color.lerp(zoneHemi,1-Math.exp(-2*dt));
+
+  // heartbeat: one clock drives valves, pulsing walls and the lub-dub sound
+  const hc=playing?gt:t, ph=hc%1;
+  const heartVol=(Z.id==='rheart'||Z.id==='lheart')?0.6:Z.kind==='vessel'||Z.id==='lungs'?0.3:0.1;
+  if(ph<lastPh&&playing){ Sfx.lub(heartVol); if(heartVol>0.5) addShake(0.12); }
+  if(lastPh<0.3&&ph>=0.3&&playing) Sfx.dub(heartVol);
+  lastPh=ph;
+  const beat=Math.exp(-ph*10)+(ph>=0.3?0.6*Math.exp(-(ph-0.3)*12):0);
+  for(const id of ['rheart','lheart']){ const H=ZONES[zi(id)]; H.mat.emissiveIntensity=0.08+beat*0.35; H.mesh.scale.set(1+beat*0.025,1+beat*0.025,1); }
+  for(const Zv of ZONES) if(Zv.kind==='vessel') Zv.mesh.scale.set(1+beat*0.012,1+beat*0.012,1);
+  const L=ZONES[zi('lungs')], br=Math.sin(t*Math.PI*2/4.5); L.mesh.scale.set(1+br*0.03,1+br*0.03,1);
+  ZONES[zi('esophagus')].mat.emissiveIntensity=0.08+0.05*Math.sin(t*3);
+  acidMat.uniforms.uTime.value=t;
+
+  // ambient beds
+  ambT-=dt;
+  if(ambT<=0){
+    ambT=0.1;
+    const id=Z.id;
+    Sfx.setAmb('rumble',!playing?0.04:id==='stomach'?0.5:id==='intestine'?0.35:0.12);
+    Sfx.setAmb('flow',!playing?0:Z.kind==='vessel'?0.55:(id==='rheart'||id==='lheart')?0.35:id==='liver'?0.2:0);
+    Sfx.setAmb('fizz',playing&&id==='stomach'?0.1:0);
+    if(playing&&id==='lungs') Sfx.setAmb('breath',0.12+0.4*Math.abs(br),br>0?950:520);
+    else if(playing&&id==='pharynx') Sfx.setAmb('breath',EPI.open?0.35:0.04,EPI.open?800:400);
+    else Sfx.setAmb('breath',playing&&id==='mouth'?0.05:0,600);
+  }
+  if(playing){
+    const id=Z.id;
+    if(id==='stomach'&&Math.random()<dt*3) Sfx.bubble(0.8);
+    if(id==='intestine'&&Math.random()<dt*0.5) Sfx.gurgle(1);
+    if((id==='mouth'||id==='liver')&&Math.random()<dt*0.3) Sfx.drip(0.35);
+
+    // ambient particles
+    if(id==='lungs'&&Math.random()<dt*28) emitDir(P.pos.x-wind*1.2+(Math.random()-0.5)*12,0.3+Math.random()*5,P.pos.z-2-Math.random()*14,wind*1.6,0.1,0,0xe8f4ff,0.12,1.4);
+    if(id==='stomach'&&Math.random()<dt*30) emitDir((Math.random()-0.5)*18,-0.85,P.pos.z-Math.random()*16+4,0,0.9+Math.random(),0,0xb8ff5a,0.14+Math.random()*0.1,1.2);
+    if(Z.blood&&Math.random()<dt*(Z.kind==='vessel'?40:18)){
+      const col=Z.blood==='poor'?0x8a50c0:0xff3040;
+      emitDir((Math.random()-0.5)*Z.hw*1.8,0.2+Math.random()*4,P.pos.z+3-Math.random()*8,0,0,-(4+Math.random()*4+(Z.current||0)),col,0.22,1.4);
+    }
+    if(id==='pharynx'&&EPI.open&&Math.random()<dt*25){
+      const a=Math.random()*6.28,r=3+Math.random()*3;
+      emitDir(EPI.cx+Math.cos(a)*r,0.3+Math.random()*2,EPI.cz+Math.sin(a)*r,-Math.cos(a)*3,-0.6,-Math.sin(a)*3,0xdfeeff,0.1,1);
+    }
+  }
+  updateParticles(dt);
+
+  nutrients.forEach((n,i)=>{
+    dummy.scale.setScalar(n.taken?0.0001:1);
+    dummy.position.set(n.x,n.y+Math.sin(t*2.5+i)*0.1,n.z); dummy.rotation.set(t*1.3+i,t*1.7,0);
+    dummy.updateMatrix(); nutMesh.setMatrixAt(i,dummy.matrix);
+  });
+  nutMesh.instanceMatrix.needsUpdate=true;
+
+  for(const b of beacons){
+    b.icon.rotation.y=t*1.2; b.icon.position.y=2.7+Math.sin(t*1.8+b.zi)*0.15;
+    b.pop=Math.max(0,b.pop-dt*1.6); b.icon.scale.setScalar(1+b.pop*0.9);
+    b.h.scale.setScalar(3.4*(1+b.pop*1.5)+Math.sin(t*3)*0.2);
+    b.ringM.opacity=b.visited?0.95:0.55+0.3*Math.sin(t*4+b.zi);
+    b.pad.rotation.z=t*0.8;
+  }
+  portal.children[1].material.opacity=0.7+0.2*Math.sin(t*2.5);
+
+  flashV=Math.max(0,flashV-dt*2.4); $('flash').style.opacity=flashV.toFixed(3);
+}
+
+// =====================================================================
+// HUD + BODY MAP
+// =====================================================================
+const MAP_PTS=[[70,44],[70,52],[70,64],[82,150],[94,166],[64,214],[50,164],[58,150],[66,132],[68,120],[90,104],[92,126],[78,122],[74,112],[72,240]];
+{
+  const segs=$('segs');
+  ZONES.forEach((Z,i)=>{
+    const a=MAP_PTS[i],b=MAP_PTS[i+1];
+    const col=Z.blood==='poor'?'#5b7bd5':Z.blood==='rich'?'#e0304a':'#d9a441';
+    const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+    l.setAttribute('x1',a[0]);l.setAttribute('y1',a[1]);l.setAttribute('x2',b[0]);l.setAttribute('y2',b[1]);
+    l.setAttribute('class','seg'); l.setAttribute('stroke',col); segs.appendChild(l);
+  });
+}
+const hud={score:$('score'),hptxt:$('hptxt'),hp:$('hpbar').firstElementChild,sptxt:$('sptxt'),sp:$('spbar').firstElementChild,
+  zname:$('zname'),zsub:$('zsub'),blood:$('blood'),cue:$('cue'),prog:$('prog'),dot:$('dot')};
+const cache={};
+function setIf(key,el,prop,v){ if(cache[key]!==v){ cache[key]=v; if(prop==='text') el.textContent=v; else if(prop==='class') el.className=v; else el.style[prop]=v; } }
+function updateHUD(){
+  setIf('score',hud.score,'text',String(score));
+  const hp=Math.ceil(P.health);
+  setIf('hp',hud.hptxt,'text',String(hp)); setIf('hpw',hud.hp,'width',hp+'%');
+  const hs=Math.hypot(P.vel.x,P.vel.z);
+  setIf('sp',hud.sptxt,'text',(hs*5).toFixed(1)+' mm/s'); setIf('spw',hud.sp,'width',Math.min(100,hs/MAXS*100).toFixed(0)+'%');
+  const cz=zoneAt(P.pos.z), Z=ZONES[cz];
+  if(cz!==zoneShown){
+    zoneShown=cz; hud.zname.textContent=Z.name;
+    const organIdx=ZONES.slice(0,cz+1).filter(q=>q.kind==='organ').length;
+    hud.zsub.textContent=Z.kind==='organ'?'Organ '+organIdx+' of '+ORGAN_COUNT:'Connecting vessel';
+  }
+  setIf('bl',hud.blood,'class',Z.blood||'');
+  setIf('blt',hud.blood,'text',Z.blood==='poor'?'Oxygen-poor blood':Z.blood==='rich'?'Oxygen-rich blood':'');
+  // contextual cue
+  let cue='';
+  if(Z.id==='lungs') cue=(wind>0?'Breath current \u2192':'\u2190 Breath current');
+  else if(Z.id==='pharynx') cue=EPI.open?'Breathing in: airway open, stay right':EPI.warn?'Epiglottis about to lift':'Swallowing: epiglottis closed';
+  else { for(const g of gates) if(Math.abs(P.pos.z-g.z)<7&&P.pos.z>g.z){ cue=g.label+(g.closed?' shut, wait':' open, go'); break; } }
+  setIf('cue',hud.cue,'text',cue); setIf('cueo',hud.cue,'opacity',cue?'1':'0');
+  // body map dot
+  const f=clamp((Z.z0-P.pos.z)/(Z.z0-Z.z1),0,1), a=MAP_PTS[cz], b=MAP_PTS[cz+1];
+  const x=(a[0]+(b[0]-a[0])*f).toFixed(1), y=(a[1]+(b[1]-a[1])*f).toFixed(1);
+  if(cache.dx!==x||cache.dy!==y){
+    cache.dx=x; cache.dy=y; hud.dot.setAttribute('cx',x); hud.dot.setAttribute('cy',y);
+    hud.prog.setAttribute('points',MAP_PTS.slice(0,cz+1).map(p=>p.join(',')).join(' ')+' '+x+','+y);
+  }
+}
+
+// =====================================================================
+// FLOW
+// =====================================================================
+function fmtTime(s){ const m=Math.floor(s/60),r=Math.floor(s%60); return m+':'+(r<10?'0':'')+r; }
+function resetGame(){
+  gt=0; elapsed=0; score=0; visited=0; trauma=0; flashV=0; zoneShown=-1; wind=0; lastZone=-1; lastPh=0;
+  P.pos.set(0,0,-1); P.vel.set(0,0,0); P.health=100; P.invuln=0; P.yaw=Math.PI; P.grounded=false; P.ground=null; P.jumpBuf=0; P.coyote=0; P.squash=1;
+  checkpoint.set(0,0,-1);
+  ZONES.forEach(Z=>Z.seen=false);
+  nutrients.forEach(n=>n.taken=false);
+  beacons.forEach(b=>{b.visited=false;b.pop=0;b.ringM.color.set(ZONES[b.zi].accent);});
+  document.querySelectorAll('#map .org').forEach(e=>e.classList.remove('done'));
+  ridges.forEach(r=>{r.active=false;r.g.visible=false;}); ridgeT=0.3;
+  cells.forEach(c=>{c.active=false;c.g.visible=false;}); cellT=0;
+  drops.forEach(o=>{o.active=false;o.d.visible=false;o.mk.visible=false;}); dropT=0;
+  movers.forEach(m=>{ const dx=m.x0-m.x; m.x=m.x0; m.s.minX+=dx; m.s.maxX+=dx; m.mesh.position.x=m.x0; });
+  gates.forEach(g=>{ g.closed=null; g.k=0; });
+  EPI.open=null; EPI.k=0;
+  clearParticles();
+  $('banner').classList.remove('show');
+  for(const k in cache) delete cache[k];
+}
+function startGame(){
+  Sfx.init(); Sfx.ui();
+  if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
+  resetGame(); state='play';
+  $('start').classList.add('hidden'); $('over').classList.add('hidden'); $('hud').classList.remove('hidden');
+  if(isTouch) $('touch').classList.remove('hidden');
+  showBanner('Into the mouth','9 organs ahead','Digestion starts here. Watch the teeth: they shake just before they bite down.');
+}
+function endGame(won){
+  if(state!=='play') return;
+  state=won?'win':'over';
+  let bonus=0;
+  if(won){ bonus=1000+Math.ceil(P.health)*10; score+=bonus; emit(0,TUBE_CY,-530,90,0xff8070,8,0.25,1.6,2,0); Sfx.win(); }
+  else Sfx.lose();
+  $('overno').textContent=won?'Plate III, voyage complete':'Plate II, specimen lost';
+  $('overtitle').textContent=won?'Out to the whole body.':'Digested.';
+  $('overlede').textContent=won
+    ? 'You traced the real route of a nutrient: broken down in the mouth, stomach and small intestine, absorbed through villi into the portal vein, processed by the liver, pumped by the right heart to the lungs for oxygen, then sent from the left heart out through the aorta. Finish bonus: '+bonus+'.'
+    : 'You made it as far as '+ZONES[zoneAt(P.pos.z)].name.replace('The ','the ')+'. Each organ ring is a checkpoint for that run, so the next attempt only gets easier to learn.';
+  $('s_score').textContent=score; $('s_org').textContent=visited+'/'+ORGAN_COUNT; $('s_time').textContent=fmtTime(elapsed);
+  $('restartbtn').textContent=won?'Take the voyage again':'Try the voyage again';
+  setTimeout(()=>{ $('over').classList.remove('hidden'); $('restartbtn').focus(); },won?900:600);
+  $('touch').classList.add('hidden');
+  ['rumble','flow','fizz','breath'].forEach(n=>Sfx.setAmb(n,0));
+}
+
+// =====================================================================
+// INPUT
+// =====================================================================
+function toggleMute(){ Sfx.init(); Sfx.setMuted(!Sfx.isMuted()); $('mute').textContent=Sfx.isMuted()?'Sound off (M)':'Sound on (M)'; }
+addEventListener('keydown',e=>{
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
+  if(e.code==='Enter'){ if(state==='start'||(state!=='play'&&!$('over').classList.contains('hidden'))){ e.preventDefault(); startGame(); } return; }
+  if(e.code==='KeyM'&&!e.repeat){ toggleMute(); return; }
+  if(e.code==='Space'&&!e.repeat) P.jumpBuf=0.12;
+  keys[e.code]=true;
+});
+addEventListener('keyup',e=>{ keys[e.code]=false; });
+addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; input.up=input.down=input.left=input.right=false; });
+addEventListener('pointerdown',()=>Sfx.init(),{passive:true});
+$('startbtn').addEventListener('click',startGame);
+$('restartbtn').addEventListener('click',startGame);
+$('mute').addEventListener('click',e=>{ toggleMute(); e.currentTarget.blur(); });
+{
+  const pad=$('dpad'),cellsEl={u:pad.querySelector('.u'),d:pad.querySelector('.d'),l:pad.querySelector('.l'),r:pad.querySelector('.r')};
+  let pid=null;
+  const set=e=>{
+    const r=pad.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy);
+    const on=len>14;
+    input.left=on&&dx<-len*0.38; input.right=on&&dx>len*0.38; input.up=on&&dy<-len*0.38; input.down=on&&dy>len*0.38;
+    cellsEl.u.classList.toggle('on',input.up); cellsEl.d.classList.toggle('on',input.down); cellsEl.l.classList.toggle('on',input.left); cellsEl.r.classList.toggle('on',input.right);
+  };
+  const clear=()=>{ pid=null; input.up=input.down=input.left=input.right=false; Object.values(cellsEl).forEach(c=>c.classList.remove('on')); };
+  pad.addEventListener('pointerdown',e=>{ e.preventDefault(); pid=e.pointerId; pad.setPointerCapture(pid); set(e); });
+  pad.addEventListener('pointermove',e=>{ if(e.pointerId===pid) set(e); });
+  pad.addEventListener('pointerup',e=>{ if(e.pointerId===pid) clear(); });
+  pad.addEventListener('pointercancel',clear);
+  const jb=$('jumpbtn');
+  jb.addEventListener('pointerdown',e=>{ e.preventDefault(); P.jumpBuf=0.12; jb.classList.add('on'); });
+  const jr=()=>jb.classList.remove('on');
+  jb.addEventListener('pointerup',jr); jb.addEventListener('pointercancel',jr); jb.addEventListener('pointerleave',jr);
+}
+
+// =====================================================================
+// RESIZE & LOOP
+// =====================================================================
+function updatePx(){ pMat.uniforms.uPx.value=renderer.getPixelRatio()*innerHeight/(2*Math.tan(camera.fov*Math.PI/360)); }
+function onResize(){ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); updatePx(); }
+addEventListener('resize',onResize); onResize();
+
+camTarget.set(2,1.2,-4.6); lookT.set(0,0.5,-1);
+let last=performance.now(),acc=0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min((now-last)/1000,0.1); last=now;
+  if(state==='play'){
+    acc+=dt; let n=0;
+    while(acc>=STEP&&n<14){ step(STEP); acc-=STEP; n++; if(state!=='play') break; }
+    if(n===14) acc=0;
+  } else if(state!=='start'){
+    gt+=dt; updateChompers(); updateSwayers(); updateGates(dt); updateEpiglottis(dt,false);
+  }
+  updateCamera(dt);
+  updateVisuals(dt);
+  if(state==='play') updateHUD();
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
