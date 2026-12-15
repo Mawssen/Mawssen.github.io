@@ -83,3 +83,43 @@
 .portfolio-panel > section {
   scroll-margin-top: 12px;
 }
+
+.conference-gallery {
+  grid-column: 1 / -1;
+  margin-top: 12px;
+}
+.conference-gallery h3 {
+  font: 400 22px/1.35 Georgia, serif;
+  margin-bottom: 16px;
+}
+.conference-photos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.conference-photos figure {
+  margin: 0;
+}
+.conference-photos a {
+  display: block;
+  background: #e8dff0;
+  border-radius: 4px;
+}
+.conference-photos img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  border-radius: inherit;
+}
+.conference-photos figcaption {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: 8px;
+}
+@media (max-width: 800px) {
+  .conference-gallery { margin-top: 28px; }
+  .conference-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
