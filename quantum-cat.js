@@ -5,6 +5,8 @@
   const button = card.querySelector('.cat-observe');
   const status = card.querySelector('.cat-announcement');
   const stage = card.querySelector('.cat-stage');
+  const caption = card.querySelector('.cat-footer');
+  const initialCaption = caption.textContent;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const initialDescription = stage.getAttribute('aria-label');
   let busy = false;
@@ -26,6 +28,7 @@
     if (card.dataset.state !== 'superposition') {
       card.dataset.state = 'superposition';
       stage.setAttribute('aria-label', initialDescription);
+      caption.textContent = initialCaption;
       status.textContent = 'Box closed. Ready to observe again.';
       button.textContent = 'Observe';
       return;
@@ -36,9 +39,12 @@
     button.setAttribute('aria-disabled', 'true');
     finishPending = () => {
       card.dataset.state = outcome;
+      caption.textContent = outcome === 'alive'
+        ? '∣laminar⟩ · Smooth currents, happy cat.'
+        : '∣turbulent⟩ · Swirling eddies, dizzy cat.';
       stage.setAttribute('aria-label', outcome === 'alive'
         ? 'A happy cat relaxing in a calm hot tub with smooth laminar flow lines.'
-        : 'A cute, unharmed cat with swirly eyes in the swirling water of a hot tub.');
+        : 'A dizzy cat with spiral eyes in a hot tub full of turbulent eddies.');
       status.textContent = stage.getAttribute('aria-label');
       button.textContent = 'Reset';
     };
