@@ -10,7 +10,7 @@
   --serif:"Iowan Old Style","Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:100%;height:100%;overflow:hidden;background:#12060a;touch-action:none;-webkit-user-select:none;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#12060a;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 body{font-family:var(--serif);color:var(--bone)}
 canvas{display:block}
 .hidden{display:none!important}
@@ -96,6 +96,75 @@ canvas{display:block}
   .plate{padding:24px 20px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+:root{--paper:#fff1d5;--hot:#ff614c;--gold:#ffd061;--night:#180f1c;--mono:ui-monospace,Menlo,monospace}
+body,.screen{touch-action:manipulation}
+.screen{background:#170e1be8;color:var(--paper);touch-action:pan-y}
+#start{background:radial-gradient(ellipse at 80% 45%,#481827,transparent 56%),#180f1c;padding:0}
+.poster{width:min(88vw,1400px);margin:auto;padding:5vh 0}
+.strip,.controls,.actions{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.strip,.label,.controls,#chain,.record{font:600 12px/1.5 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.strip{justify-content:space-between;border-bottom:1px solid #ffedce44;padding-bottom:18px;gap:6px}
+.strip svg{vertical-align:middle;margin-right:10px}
+.record,.label,#chain{color:var(--gold)}
+.hero{display:grid;grid-template-columns:50% 50%;align-items:center;padding:4vh 0}
+.hero h1{font: bold min(10.6vw,168px)/1 Georgia,serif;letter-spacing:-.085em;margin:12px 0 24px}
+.hero em{color:var(--hot);font-style:normal}
+.hero p{font:normal clamp(17px,1.5vw,23px)/1.5 Georgia,serif;max-width:32ch}
+#specimen{width:100%;max-height:68vh;overflow:visible}
+.actions{margin-top:34px}
+.btn,.secondary{font:bold 16px Arial,sans-serif;cursor:pointer;border-radius:40px;padding:16px 26px}
+.btn{background:var(--gold);color:var(--night)}
+.actions button{margin:0}
+.secondary{background:transparent;color:var(--paper);border:1px solid #ffedce66}
+.btn:hover{background:var(--paper)}
+.secondary:hover{border-color:var(--gold);color:var(--gold)}
+.controls{border-top:1px solid #ffedce44;padding-top:22px;color:#dbc3bf;font-size:11px;gap:16px 34px}
+kbd{display:inline-block;border:1px solid #ffedce66;padding:3px 7px;border-radius:5px;color:var(--paper);margin-right:6px}
+.plate{background:var(--night);color:var(--paper);border:1px solid #ffedce55;border-radius:20px}
+.plate:before{display:none}
+.plate .plateno,.plate .path .g,.plate dt{color:var(--gold)}
+.plate .path{border-color:#ffedce44}
+.plate .path .a{color:var(--hot)}
+.plate .path .v{color:#88bcff}
+#panel,#banner p{background:#180f1deb;border:1px solid #ffedce44;border-radius:14px}
+#panel{font:14px var(--mono)}
+#panel .k{font-style:normal}
+#score{color:var(--gold)}
+.bar{border-radius:10px}
+#hpbar i{background:var(--hot)}
+#mute,#pausebtn{pointer-events:auto;color:var(--paper);font:12px Arial;background:none;border:1px solid #ffedce55;border-radius:6px;padding:7px;cursor:pointer;margin-top:10px}
+#chain{margin-top:9px;letter-spacing:0}
+#chain i{background:var(--gold);transition:none;transform-origin:left}
+#banner{top:19%}
+#banner h2{font-size:30px}
+#banner p{font:15px/1.4 Arial}
+#spark{transform-origin:425px 165px;animation:bob 3s ease-in-out infinite alternate}
+#orbit{animation:spin 90s linear infinite;transform-origin:300px 300px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bob{to{transform:translateY(-12px) rotate(24deg)}}
+@media(max-width:860px){
+ .hero{display:flex;flex-direction:column-reverse;text-align:center;gap:18px}
+ #specimen{width:min(68vw,36vh);max-height:none}
+ .hero h1{font-size:min(19vw,115px);margin:4px 0 12px}
+ .hero p{margin:auto}
+ .strip,.label{font-size:10px}
+ .actions,.controls{justify-content:center;gap:10px}
+ .actions{margin-top:20px}
+ .actions button{padding:14px 18px;font-size:15px}
+ .poster{padding:22px 0}
+}
+@media(max-width:700px){
+ #panel{width:154px}
+ #mute,#pausebtn{padding:6px 4px;font-size:11px}
+ #banner{top:29%;width:95%}
+ #banner h2{font-size:21px}
+ #banner p{font-size:13px;max-width:80%}
+ #zone{top:12px;bottom:auto;left:156px;right:82px;transform:none;white-space:normal}
+ #zone b{font-size:17px}
+ #zone small,#blood,#cue{font-size:11px}
+}
+@media(pointer:coarse){.controls span{display:none}.controls:after{content:"Move with the pad · Tap jump to leap"}}
+@media(prefers-reduced-motion:reduce){#spark,#orbit{animation:none}}
 </style>
 </head>
 <body>
@@ -107,7 +176,8 @@ canvas{display:block}
     <div class="bar" id="hpbar"><i></i></div>
     <div class="row"><span class="k">Speed</span><span id="sptxt">0.0 mm/s</span></div>
     <div class="bar" id="spbar"><i></i></div>
-    <button id="mute" type="button">Sound on (M)</button>
+    <div id="chain" class="hidden"><span id="award"></span><div class="bar"><i id="meter"></i></div></div>
+    <button id="mute" type="button">Sound on (M)</button> <button id="pausebtn">Pause</button>
   </div>
   <div id="zone"><b id="zname">The Mouth</b><small id="zsub">Organ 1 of 9</small><br><span id="blood"></span><div id="cue"></div></div>
   <figure id="map">
@@ -139,8 +209,56 @@ canvas{display:block}
 </div>
 
 <div id="start" class="screen">
+ <main class="poster">
+  <header class="strip"><span><svg width="56" height="24" viewBox="0 0 56 24"><path d="M0 13H14L19 7L24 22L30 1L35 13H56" stroke="#ff614c" fill="none" stroke-width="2"/></svg>3D Biology Arcade</span><span class="record">Best <b id="best">000000</b></span></header>
+  <div class="hero">
+   <section>
+    <div class="label">One ant &nbsp; / &nbsp; Nine organs</div>
+    <h1>Ant<em>atomy</em></h1>
+    <p>Dodge snapping teeth, leap over stomach acid and ride the bloodstream from the first bite to the aorta.</p>
+    <div class="actions"><button class="btn" disabled id="startbtn">Loading…</button><button class="secondary" id="guidebtn">Field guide</button></div>
+    <p id="error" role="alert"></p>
+   </section>
+   <svg id="specimen" viewBox="0 0 600 600" aria-label="An ant reaching for a golden molecule" role="img">
+    <defs>
+     <linearGradient id="sunset" x2=".3" y2="1"><stop stop-color="#ff9262"/><stop offset=".65" stop-color="#fb463f"/><stop offset="1" stop-color="#bc203d"/></linearGradient>
+     <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle r="1.3" cx="3" cy="3" fill="#61132b"/></pattern>
+     <path id="star" d="M0 -22 Q2 -2 18 0 Q2 2 0 22 Q-2 2 -18 0 Q-2 -2 0 -22" fill="#fff3ce"/>
+    </defs>
+    <circle cx="300" cy="300" r="250" fill="url(#sunset)"/>
+    <path d="M60 370 Q260 510 550 300 A250 250 0 0 1 60 370" fill="url(#dots)" opacity=".55"/>
+    <g fill="none" stroke="#ffe2c1">
+     <circle cx="300" cy="300" r="275" stroke-opacity=".4"/>
+     <circle id="orbit" cx="300" cy="300" r="265" stroke-dasharray="1 12.875" stroke-width="7"/>
+     <ellipse cx="300" cy="300" rx="321" ry="131" transform="rotate(-31 300 300)" opacity=".75"/>
+    </g>
+    <g fill="#190f1c" stroke="#190f1c" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-32 300 300)">
+     <path fill="none" stroke-width="12" d="M278 318L210 225L112 208L91 192 M295 310L301 196L248 132L244 110 M324 308L385 193L426 176 M279 332L190 416L76 436L55 428 M298 335L317 430L273 507L249 511 M327 329L416 406L486 387L507 395"/>
+     <path fill="none" stroke-width="6" d="M404 275L443 211L523 195 M425 305L500 274L562 298"/>
+     <circle cx="523" cy="195" r="7"/><circle cx="562" cy="298" r="7"/>
+     <ellipse cx="163" cy="319" rx="91" ry="68"/>
+     <ellipse cx="248" cy="322" rx="34" ry="17"/>
+     <ellipse cx="302" cy="319" rx="54" ry="39"/>
+     <ellipse cx="397" cy="312" rx="55" ry="58"/>
+     <path d="M428 285L481 301L438 312 M426 324L478 330L437 348"/>
+     <g fill="none" stroke="#ff7953" stroke-width="4">
+      <path d="M93 300Q143 250 193 275 M155 260Q111 318 151 377 M207 271Q165 318 201 372 M270 308Q290 281 320 295 M359 294Q379 257 416 271"/>
+     </g>
+     <circle cx="415" cy="302" r="16" fill="#fff1d5"/><circle cx="421" cy="299" r="9"/>
+    </g>
+    <g id="spark" fill="#ffd061" stroke="#fff2cf" stroke-width="3"><path d="M425 127L458 146V184L425 203L392 184V146Z"/><path d="M392 146L425 165L458 146M425 165V203" fill="none"/></g>
+    <use href="#star" x="140" y="156"/><use href="#star" x="470" y="434"/><use href="#star" x="246" y="78"/>
+    <circle cx="96" cy="262" r="8" fill="#ffd061"/><circle cx="369" cy="530" r="12" fill="#ffd061"/>
+   </svg>
+  </div>
+  <footer class="controls"><span><kbd>WASD</kbd> / <kbd>↑ ← ↓ →</kbd> Move</span><span><kbd>Space</kbd> Jump</span><span><kbd>P</kbd> Pause</span><span><kbd>M</kbd> Sound</span></footer>
+ </main>
+</div>
+<div id="pause" class="screen hidden"><div class="plate"><div class="plateno" id="pauseinfo"></div><h1>Paused</h1><p class="lede">Collect molecules less than four seconds apart to build a multiplier. A hit breaks the streak.</p><div class="actions"><button class="btn" id="resume">Resume</button><button class="secondary" id="retry">Restart run</button></div></div></div>
+<div id="guide" class="screen hidden">
+
   <div class="plate">
-    <div class="plateno">Plate I, the explorer</div>
+    <div class="plateno">Field guide / The route</div>
     <h1>Ant<em>atomy</em></h1>
     <p class="lede">You are one ant riding along with a crumb of food. Follow the real route a nutrient takes, from the first bite to the artery that feeds the whole body.</p>
     <div class="path"><span class="g">Mouth</span><span class="g">Pharynx</span><span class="g">Esophagus</span><span class="g">Stomach</span><span class="g">Small intestine</span><span class="v">portal vein</span><span>Liver</span><span class="v">vena cava</span><span>Right heart</span><span class="v">pulmonary artery</span><span>Lungs</span><span class="a">pulmonary veins</span><span>Left heart</span><span class="a">aorta</span></div>
@@ -149,10 +267,9 @@ canvas{display:block}
       <dt>Move</dt><dd>W A S D or arrow keys</dd>
       <dt>Jump</dt><dd>Space</dd>
       <dt>Sound</dt><dd>M to mute. Headphones recommended.</dd>
-      <dt>Score</dt><dd>Reach each organ's glowing ring for 500. Molecules add 25 and heal a little.</dd>
+      <dt>Score</dt><dd>Reach each organ's glowing ring for 500. Molecules heal 3 HP. Grab another within 4 seconds to multiply its 25 points, up to 5×. Damage breaks the streak.</dd>
     </dl>
-    <button class="btn" id="startbtn">Enter the mouth</button>
-    <div class="hint">Press Enter to begin</div>
+    <button class="btn" id="back">Back to title</button>
   </div>
 </div>
 
@@ -166,15 +283,31 @@ canvas{display:block}
       <div><b id="s_org">0/9</b><small>organs visited</small></div>
       <div><b id="s_time">0:00</b><small>time inside</small></div>
     </div>
-    <button class="btn" id="restartbtn">Try the voyage again</button>
+    <p class="record" id="result"></p><button class="btn" id="restartbtn">Try the voyage again</button> <button class="secondary" id="home">Title screen</button>
     <div class="hint">Press Enter to restart</div>
   </div>
 </div>
 
+<script>
+const elById=id=>document.getElementById(id);
+function guide(open){
+  elById('guide').classList.toggle('hidden',!open);
+  elById('start').classList.toggle('hidden',open);
+  elById(open?'back':'guidebtn').focus();
+}
+elById('guidebtn').onclick=()=>guide(true);
+elById('back').onclick=()=>guide(false);
+addEventListener('keydown',e=>{if(e.code==='Escape'&&!elById('guide').classList.contains('hidden'))guide(false);});
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 'use strict';
 (function(){
+if(!window.THREE){
+  elById('error').textContent='Could not load Three.js. Check your connection and reload.';
+  elById('startbtn').textContent='Offline';
+  return;
+}
 const V3=THREE.Vector3;
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -229,7 +362,8 @@ const Sfx=(function(){
     step(wet){ noise('bandpass',2200+Math.random()*800,1500,4,0.035,0.05); if(wet) tone('sine',160+Math.random()*40,90,0.05,0.035); },
     jump(){ tone('sine',300,620,0.13,0.12); tone('triangle',450,900,0.08,0.04); },
     land(s){ tone('sine',150,55,0.14,0.18*s); noise('lowpass',600,200,1,0.1,0.12*s); },
-    pickup(kind){
+    pickup(kind,multiplier){
+      if(multiplier>1) tone('sine',330*multiplier,330*multiplier,0.19,0.1,0.12);
       if(kind==='o2'){ tone('sine',380,1200,0.09,0.12); tone('sine',520,1500,0.08,0.09,0.07); }
       else if(kind==='rich'){ tone('triangle',660,660,0.09,0.1); tone('triangle',990,990,0.14,0.09,0.06); }
       else { tone('sine',880,880,0.08,0.11); tone('sine',1320,1320,0.16,0.1,0.06); }
@@ -306,7 +440,13 @@ const srand=mulberry32(20260930);
 // RENDERER / SCENE
 // =====================================================================
 const isTouch=('ontouchstart' in window)||matchMedia('(pointer:coarse)').matches;
-const renderer=new THREE.WebGLRenderer({antialias:!isTouch,powerPreference:'high-performance'});
+let renderer;
+try{ renderer=new THREE.WebGLRenderer({antialias:!isTouch,powerPreference:'high-performance'}); }
+catch{
+  $('error').textContent='Enable WebGL or try another browser to play.';
+  $('startbtn').textContent='WebGL unavailable';
+  return;
+}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isTouch?1.5:2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -585,8 +725,8 @@ function cylBetween(a,b,r,mat){
 }
 function buildAnt(){
   const root=new THREE.Group(), body=new THREE.Group(); root.add(body);
-  const shell=new THREE.MeshStandardMaterial({color:0x3a1a0c,roughness:0.28,metalness:0.15});
-  const shell2=new THREE.MeshStandardMaterial({color:0x5c2a12,roughness:0.32,metalness:0.1});
+  const shell=new THREE.MeshStandardMaterial({color:0x24162a,roughness:0.28,metalness:0.15});
+  const shell2=new THREE.MeshStandardMaterial({color:0x47203e,roughness:0.32,metalness:0.1});
   const eyeM=new THREE.MeshStandardMaterial({color:0x080808,roughness:0.05,metalness:0.6});
   const sph=new THREE.SphereGeometry(1,16,12);
   const add=(mat,x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(sph,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;body.add(m);return m;};
@@ -600,9 +740,11 @@ function buildAnt(){
     const pv=new THREE.Group(); pv.position.set(s*0.07,0.49,0.38); body.add(pv);
     const k=new V3(s*0.08,0.2,0.06),t=new V3(s*0.15,0.22,0.3);
     pv.add(cylBetween(new V3(),k,0.016,shell)); pv.add(cylBetween(k,t,0.013,shell));
-    const tip=new THREE.Mesh(sph,shell); tip.scale.setScalar(0.025); tip.position.copy(t); pv.add(tip);
+    const tip=new THREE.Mesh(sph,new THREE.MeshBasicMaterial({color:0xffd061})); tip.scale.setScalar(0.042); tip.position.copy(t); pv.add(tip);
     antennae.push(pv);
   }
+  const band=new THREE.Mesh(new THREE.TorusGeometry(0.236,0.024,8,32),new THREE.MeshBasicMaterial({color:0xffd061}));
+  band.position.set(0,0.37,-0.54); band.scale.y=0.86; body.add(band);
   const legs=[],zs=[0.14,0.05,-0.04];
   for(let i=0;i<3;i++) for(const s of [-1,1]){
     const pv=new THREE.Group(); pv.position.set(s*0.08,0.3,zs[i]); body.add(pv);
@@ -673,7 +815,54 @@ function clearParticles(){ pLife.fill(0); pAlpha.fill(0); pSize.fill(0); }
 // GAME STATE (declared before hazards use it)
 // =====================================================================
 let state='start', gt=0, elapsed=0, score=0, visited=0, trauma=0, zoneShown=-1, wind=0, lastZone=-1;
-let bannerTimer=null, flashV=0;
+let bannerTimer=0, flashV=0;
+let chain=0, remaining=0, longest=0, best=0;
+const windowSeconds=4, recordKey='antatomy.best.v1';
+try{ best=Number(localStorage.getItem(recordKey))||0; }catch{}
+function displayBest(){ $('best').textContent=String(best).padStart(6,'0'); }
+displayBest();
+function breakChain(){
+  chain=remaining=0;
+  $('chain').classList.add('hidden');
+}
+function collect(kind){
+  remaining=windowSeconds;
+  longest=Math.max(longest,++chain);
+  const multiplier=Math.min(chain,5);
+  addScore(25*multiplier);
+  P.health=Math.min(100,P.health+3);
+  Sfx.pickup(kind,multiplier);
+  $('award').textContent='+'+25*multiplier+' · '+multiplier+'× · '+chain+' in a row';
+  $('chain').classList.remove('hidden');
+}
+function tickTimers(h){
+  if(remaining>0 && (remaining-=h)<=0) breakChain();
+  if(bannerTimer>0 && (bannerTimer-=h)<=0) $('banner').classList.remove('show');
+}
+function clearInput(){
+  for(const k in keys) keys[k]=false;
+  input.up=input.down=input.left=input.right=false;
+  P.jumpBuf=0;
+  document.querySelectorAll('#touch .on').forEach(el=>el.classList.remove('on'));
+}
+function togglePause(){
+  if(state!=='play'&&state!=='paused') return;
+  clearInput();
+  const paused=state==='play';
+  state=paused?'paused':'play';
+  $('pause').classList.toggle('hidden',!paused);
+  $('touch').classList.toggle('hidden',paused||!isTouch);
+  $('hud').inert=paused;
+  if(paused){
+    $('pauseinfo').textContent=ZONES[zoneAt(P.pos.z)].name+' · '+fmtTime(elapsed)+' · '+score+' pts';
+    $('resume').focus();
+    ['rumble','flow','fizz','breath'].forEach(n=>Sfx.setAmb(n,0));
+  }else{
+    last=performance.now();
+    ambT=0;
+    $('resume').blur();
+  }
+}
 const dv=(z,range)=>clamp(1-Math.abs(P.pos.z-z)/range,0,1);
 const beatPhase=()=>gt%1.0;   // 60 bpm, shared by valves, visuals and sound
 
@@ -990,7 +1179,7 @@ function flash(v){ flashV=Math.max(flashV,v); }
 function addScore(n){ score+=n; const el=$('score'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 function hurt(dmg,kx,kz,ky){
   if(P.invuln>0||state!=='play') return;
-  P.health-=dmg; P.invuln=1.2;
+  breakChain(); P.health-=dmg; P.invuln=1.2;
   P.vel.set(kx,ky,kz); P.grounded=false; P.ground=null; P.coyote=0;
   addShake(0.55); flash(0.9); Sfx.hurt();
   emit(P.pos.x,P.pos.y+0.35,P.pos.z,18,0xff3040,4,0.14,0.6,8,0.5);
@@ -1001,7 +1190,7 @@ function fallRespawn(kind){
   const col=kind==='acid'?0xb8ff5a:kind==='cough'?0xcfe6ff:0x8a90c0;
   emit(P.pos.x,Math.max(P.pos.y,-0.9),P.pos.z,26,col,4,0.2,0.8,6,0.9);
   const dmg=kind==='acid'?25:kind==='cough'?15:20;
-  P.health-=dmg; addShake(0.6); flash(1);
+  breakChain(); P.health-=dmg; addShake(0.6); flash(1);
   if(kind==='acid') Sfx.sizzle(); else if(kind==='cough') Sfx.cough(); else Sfx.fall();
   if(P.health<=0){ P.health=0; endGame(false); return; }
   if(kind==='cough') showBanner('Wrong pipe!','\u2212'+dmg+' health','That opening was the larynx, the way into the trachea and lungs. Only air goes there, so you got coughed back up.');
@@ -1024,7 +1213,7 @@ function visitBeacon(b){
 function showBanner(t,pts,fact){
   $('bname').textContent=t; $('bpts').textContent=pts; $('bfact').textContent=fact;
   const el=$('banner'); el.classList.add('show');
-  clearTimeout(bannerTimer); bannerTimer=setTimeout(()=>el.classList.remove('show'),4200);
+  bannerTimer=4.2;
 }
 
 // =====================================================================
@@ -1043,7 +1232,7 @@ const input={up:false,down:false,left:false,right:false};
 const keys={};
 let landSfx=0;
 function step(h){
-  gt+=h; elapsed+=h;
+  gt+=h; elapsed+=h; tickTimers(h);
   const cz=zoneAt(P.pos.z), Z=ZONES[cz], Zid=Z.id;
 
   for(const m of movers){
@@ -1089,7 +1278,7 @@ function step(h){
   for(const n of nutrients){
     if(n.taken) continue;
     const dx=n.x-P.pos.x,dy=n.y-cy,dz=n.z-P.pos.z;
-    if(dx*dx+dy*dy+dz*dz<0.5){ n.taken=true; addScore(25); P.health=Math.min(100,P.health+3); Sfx.pickup(n.kind); emit(n.x,n.y,n.z,22,MOL_COL[n.kind],3.5,0.14,0.55,4,0.3); }
+    if(dx*dx+dy*dy+dz*dz<0.5){ n.taken=true; collect(n.kind); emit(n.x,n.y,n.z,22,MOL_COL[n.kind],3.5,0.14,0.55,4,0.3); }
   }
   for(const b of beacons) if(!b.visited&&P.pos.z<b.z) visitBeacon(b);
 
@@ -1114,15 +1303,9 @@ function chaseDesired(){
 }
 function snapCamera(){ chaseDesired(); camTarget.copy(desired); lookT.copy(lookDes); }
 function updateCamera(dt){
-  if(state==='start'){
-    const t=performance.now()/1000;
-    desired.set(1.6+Math.sin(t*0.3)*0.6,1.2,-4.6); lookDes.set(0,0.5,-1);
-    camTarget.lerp(desired,1-Math.exp(-3*dt)); lookT.lerp(lookDes,1-Math.exp(-3*dt));
-  } else {
-    chaseDesired();
-    camTarget.lerp(desired,1-Math.exp(-(state==='play'?5.5:1.5)*dt));
-    lookT.lerp(lookDes,1-Math.exp(-8*dt));
-  }
+  chaseDesired();
+  camTarget.lerp(desired,1-Math.exp(-(state==='play'?5.5:1.5)*dt));
+  lookT.lerp(lookDes,1-Math.exp(-8*dt));
   camera.position.copy(camTarget);
   const sh=trauma*trauma*0.5;
   if(sh>0.001){ camera.position.x+=(Math.random()*2-1)*sh; camera.position.y+=(Math.random()*2-1)*sh; }
@@ -1251,6 +1434,7 @@ const hud={score:$('score'),hptxt:$('hptxt'),hp:$('hpbar').firstElementChild,spt
 const cache={};
 function setIf(key,el,prop,v){ if(cache[key]!==v){ cache[key]=v; if(prop==='text') el.textContent=v; else if(prop==='class') el.className=v; else el.style[prop]=v; } }
 function updateHUD(){
+  if(remaining>0) $('meter').style.transform='scaleX('+remaining/windowSeconds+')';
   setIf('score',hud.score,'text',String(score));
   const hp=Math.ceil(P.health);
   setIf('hp',hud.hptxt,'text',String(hp)); setIf('hpw',hud.hp,'width',hp+'%');
@@ -1304,7 +1488,9 @@ function resetGame(){
 function startGame(){
   Sfx.init(); Sfx.ui();
   if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
-  resetGame(); state='play';
+  clearInput(); breakChain(); longest=0;
+  $('pause').classList.add('hidden'); $('hud').inert=false;
+  resetGame(); snapCamera(); state='play'; acc=0; last=performance.now();
   $('start').classList.add('hidden'); $('over').classList.add('hidden'); $('hud').classList.remove('hidden');
   if(isTouch) $('touch').classList.remove('hidden');
   showBanner('Into the mouth','9 organs ahead','Digestion starts here. Watch the teeth: they shake just before they bite down.');
@@ -1315,11 +1501,18 @@ function endGame(won){
   let bonus=0;
   if(won){ bonus=1000+Math.ceil(P.health)*10; score+=bonus; emit(0,TUBE_CY,-530,90,0xff8070,8,0.25,1.6,2,0); Sfx.win(); }
   else Sfx.lose();
+  const record=score>best;
+  if(record){
+    best=score; displayBest();
+    try{ localStorage.setItem(recordKey,String(best)); }catch{}
+  }
+  $('result').textContent=(record?'New personal best!':'Best '+best)+' · Longest streak '+longest;
+  $('hud').classList.add('hidden');
   $('overno').textContent=won?'Plate III, voyage complete':'Plate II, specimen lost';
   $('overtitle').textContent=won?'Out to the whole body.':'Digested.';
   $('overlede').textContent=won
     ? 'You traced the real route of a nutrient: broken down in the mouth, stomach and small intestine, absorbed through villi into the portal vein, processed by the liver, pumped by the right heart to the lungs for oxygen, then sent from the left heart out through the aorta. Finish bonus: '+bonus+'.'
-    : 'You made it as far as '+ZONES[zoneAt(P.pos.z)].name.replace('The ','the ')+'. Each organ ring is a checkpoint for that run, so the next attempt only gets easier to learn.';
+    : 'You made it as far as '+ZONES[zoneAt(P.pos.z)].name.replace('The ','the ')+'. Use the glowing rings as checkpoints. Grab molecules to heal between jumps.';
   $('s_score').textContent=score; $('s_org').textContent=visited+'/'+ORGAN_COUNT; $('s_time').textContent=fmtTime(elapsed);
   $('restartbtn').textContent=won?'Take the voyage again':'Try the voyage again';
   setTimeout(()=>{ $('over').classList.remove('hidden'); $('restartbtn').focus(); },won?900:600);
@@ -1332,14 +1525,31 @@ function endGame(won){
 // =====================================================================
 function toggleMute(){ Sfx.init(); Sfx.setMuted(!Sfx.isMuted()); $('mute').textContent=Sfx.isMuted()?'Sound off (M)':'Sound on (M)'; }
 addEventListener('keydown',e=>{
+  if(!$('guide').classList.contains('hidden')) return;
+  if(e.code==='KeyP'||e.code==='Escape'){ if(!e.repeat) togglePause(); return; }
+  if(state==='paused') return;
+  if((e.code==='Space'||e.code==='Enter')&&e.target.tagName==='BUTTON') return;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if(e.code==='Enter'){ if(state==='start'||(state!=='play'&&!$('over').classList.contains('hidden'))){ e.preventDefault(); startGame(); } return; }
+  if(e.code==='Enter'&&!e.repeat){ if(state==='start'||(state!=='play'&&!$('over').classList.contains('hidden'))){ e.preventDefault(); startGame(); } return; }
   if(e.code==='KeyM'&&!e.repeat){ toggleMute(); return; }
   if(e.code==='Space'&&!e.repeat) P.jumpBuf=0.12;
   keys[e.code]=true;
 });
 addEventListener('keyup',e=>{ keys[e.code]=false; });
-addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; input.up=input.down=input.left=input.right=false; });
+function autoPause(){ clearInput(); if(state==='play') togglePause(); }
+addEventListener('blur',autoPause);
+document.addEventListener('visibilitychange',()=>{if(document.hidden) autoPause();});
+$('pausebtn').onclick=$('resume').onclick=togglePause;
+$('retry').onclick=startGame;
+$('home').onclick=()=>{
+  state='start';
+  $('flash').style.opacity=0;
+  $('over').classList.add('hidden');
+  $('start').classList.remove('hidden');
+  $('startbtn').focus();
+};
+$('startbtn').disabled=false;
+$('startbtn').textContent='Start run  →';
 addEventListener('pointerdown',()=>Sfx.init(),{passive:true});
 $('startbtn').addEventListener('click',startGame);
 $('restartbtn').addEventListener('click',startGame);
@@ -1371,16 +1581,17 @@ function updatePx(){ pMat.uniforms.uPx.value=renderer.getPixelRatio()*innerHeigh
 function onResize(){ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); updatePx(); }
 addEventListener('resize',onResize); onResize();
 
-camTarget.set(2,1.2,-4.6); lookT.set(0,0.5,-1);
+
 let last=performance.now(),acc=0;
 function frame(now){
   requestAnimationFrame(frame);
+  if(state==='paused'||state==='start') return;
   const dt=Math.min((now-last)/1000,0.1); last=now;
   if(state==='play'){
     acc+=dt; let n=0;
     while(acc>=STEP&&n<14){ step(STEP); acc-=STEP; n++; if(state!=='play') break; }
     if(n===14) acc=0;
-  } else if(state!=='start'){
+  } else {
     gt+=dt; updateChompers(); updateSwayers(); updateGates(dt); updateEpiglottis(dt,false);
   }
   updateCamera(dt);

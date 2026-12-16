@@ -123,3 +123,8 @@
   .conference-gallery { margin-top: 28px; }
   .conference-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.playful-section > div { min-width: 0; }
+.antatomy-cover { display: block; max-width: 560px; margin: 16px 0; border-radius: 6px; }
+.antatomy-cover img { display: block; width: 100%; height: auto; border-radius: inherit; }
+.antatomy-cover:hover, .antatomy-cover:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
