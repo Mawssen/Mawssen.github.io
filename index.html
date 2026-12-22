@@ -20,7 +20,7 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="header wrap">
     <a class="wordmark" href="#me" aria-label="ME: Massen Esmaeili, Mechanical Engineering, and me">ME<span>.</span></a>
-    <nav aria-label="Main navigation"><a href="#work">Work</a><a href="#research">Research</a><a href="#background">Background</a><a href="#contact">Contact</a><a href="/assets/CV_Massen_Esmaeili.pdf?v=02b2eaf3" target="_blank" rel="noopener noreferrer" aria-label="View CV (PDF, new tab)">CV</a></nav>
+    <nav aria-label="Main navigation"><a href="#work">Work</a><a href="#research">Research</a><a href="#background">Background</a><a href="#contact">Contact</a><a href="/assets/CV_Massen_Esmaeili.pdf?v=499e9a6a" target="_blank" rel="noopener noreferrer" aria-label="View CV (PDF, new tab)">CV</a></nav>
   </header>
   <main id="main">
     <section class="hero wrap" aria-labelledby="name">
@@ -29,8 +29,8 @@
         <h1 id="name">Massen<br>Esmaeili<span>.</span></h1>
         <p class="intro">PhD student in Computational Modeling and Simulation.</p>
         <p class="bio">I develop tensor-network methods to compress turbulent-flow data and test how well the reconstructed fields retain physical statistics. My work spans scientific computing, numerical linear algebra, and flow analysis.</p>
-        <p class="internship-badge">Open to Summer 2027 internships</p><p class="hero-interests">Research: tensor networks · computational turbulence · scientific computing<br>Interests: near-term quantum algorithms · scientific ML</p>
-        <div class="actions"><a class="button cv-button" href="/assets/CV_Massen_Esmaeili.pdf?v=02b2eaf3" target="_blank" rel="noopener noreferrer" aria-label="View CV (PDF, opens in a new tab)">View CV <span aria-hidden="true">↗</span></a><a class="text-link" href="mailto:moe32@pitt.edu">Email me ↗</a></div><div class="hero-social" aria-label="Professional profiles"><a href="https://github.com/Mawssen">GitHub ↗</a><a href="https://www.linkedin.com/in/massen-es/">LinkedIn ↗</a><a href="https://scholar.google.com/citations?user=sxSTEvYAAAAJ&amp;hl=en">Google Scholar ↗</a></div>
+        <p class="internship-badge">Open to Summer 2027 internships</p><p class="hero-interests">Research: tensor networks · computational turbulence · synthetic data evaluation<br>Interests: near-term quantum algorithms · scientific ML</p>
+        <div class="actions"><a class="button cv-button" href="/assets/CV_Massen_Esmaeili.pdf?v=499e9a6a" target="_blank" rel="noopener noreferrer" aria-label="View CV (PDF, opens in a new tab)">View CV <span aria-hidden="true">↗</span></a><a class="text-link" href="mailto:moe32@pitt.edu">Email me ↗</a></div><div class="hero-social" aria-label="Professional profiles"><a href="https://github.com/Mawssen">GitHub ↗</a><a href="https://www.linkedin.com/in/massen-es/">LinkedIn ↗</a><a href="https://scholar.google.com/citations?user=sxSTEvYAAAAJ&amp;hl=en">Google Scholar ↗</a></div>
       </div>
       <section class="compression-lab" aria-labelledby="compression-heading">
         <h2 id="compression-heading">Tensor Networks in Action: <span class="compress-me-title">Compress me</span></h2>
@@ -51,7 +51,7 @@
       <summary class="wrap">Selected work</summary>
     <section class="work-section wrap" id="work" aria-labelledby="work-title"><p class="eyebrow">Selected work</p><h2 id="work-title">What I build and test.</h2>
       <div class="work-grid"><article class="work-card"><p class="metadata">Tensor networks · DNS</p><h3>Compressing isotropic turbulence fields</h3><p><strong>Question.</strong> How much can a turbulent field be compressed before important flow statistics change?</p><p><strong>Contribution.</strong> I developed MPS, MERA, and PEPS compression and reconstruction pipelines, tested tensor orderings, and evaluated reconstructed fields against DNS.</p><p><strong>Scale &amp; checks.</strong> 1024³ forced isotropic turbulence fields from the Johns Hopkins Turbulence Database; gradient PDFs, strain-rate invariants, and Q–R joint statistics.</p><p><strong>Trade-off.</strong> Singular-value truncation reduces stored parameters while reconstruction fidelity depends on the selected ordering and retained ranks. The cited paper reports an a priori encoding study; this is not a demonstrated faster flow solver.</p><div class="work-links"><a href="https://arxiv.org/abs/2608.28869">Read preprint ↗</a><a href="https://github.com/Mawssen/TensorNetworks_Fluid">Inspect public code ↗</a></div></article>
-      <article class="work-card"><p class="metadata">Reacting flows · Scientific computing</p><h3>Jet-flame statistics workflow</h3><p><strong>Question.</strong> Which turbulent mixing and reaction statistics can be recovered from the jet-flame DNS snapshot?</p><p><strong>Contribution.</strong> My documented research extends tensor-network analysis to a CO/H₂ jet flame and compares reconstructed fields with LES–FDF outputs. The public repository includes a Python DNS statistics pipeline and a SLURM submission script.</p><p><strong>Scale &amp; checks.</strong> Source grid 864 × 1008 × 576; the public statistics pipeline uses one 512³ center crop and computes profiles, scalar dissipation, conditional means, and PDFs.</p><p><strong>Limitation.</strong> Its public README describes the MPS-versus-DNS statistics overlay as a next step, so no such result is claimed here.</p><div class="work-links"><a href="https://github.com/Mawssen/TensorNetworks_Fluid/blob/main/README_JetFlame.md">Inspect workflow ↗</a><a href="https://dfd-meeting.aps.org/dfd/2026/events/B17/15">Conference abstract ↗</a></div></article></div>
+      <article class="work-card"><p class="metadata">Reacting flows · Scientific computing</p><h3>Jet-flame statistics workflow</h3><p><strong>Question.</strong> Which turbulent mixing and reaction statistics can be recovered from the jet-flame DNS snapshot?</p><p><strong>Contribution.</strong> I extended the jet-flame analysis to matrix product states, projected entangled pair states, and hierarchical Tucker networks. I benchmarked reconstructions against LES–FDF (PeleLM) at matched storage and evolved viscous Burgers flow directly in tensor-core coordinates.</p><p><strong>Scale &amp; checks.</strong> Source grid 864 × 1008 × 576; the public statistics pipeline uses one 512³ center crop and computes profiles, scalar dissipation, conditional means, and PDFs.</p><p><strong>Limitation.</strong> The public workflow covers DNS statistics. The matched-storage comparison and tensor-core time evolution are part of a first-author manuscript in preparation.</p><div class="work-links"><a href="https://github.com/Mawssen/TensorNetworks_Fluid/blob/main/README_JetFlame.md">Inspect workflow ↗</a><a href="https://dfd-meeting.aps.org/dfd/2026/events/B17/15">Conference abstract ↗</a></div></article></div>
     </section>
     </details>
     <details class="portfolio-panel">
@@ -67,9 +67,14 @@
         <article><span class="number">03</span><div><h3>Quantum scientific computing</h3><p>I contributed to an advection–diffusion study using adaptive variational quantum time evolution. The team used approximate compilation with matrix product states to reduce circuit depth for a controlled comparison of solution accuracy and circuit cost across superconducting and trapped-ion processors.</p></div></article>
         <article><span class="number">04</span><div>
           <h3>NCSA/PSC Open Hackathon · The Quantum Cats</h3>
-          <p class="metadata">Summer 2026 · Quantum algorithms · GPU computing</p>
+          <p class="metadata">September 2026 · Quantum algorithms · GPU computing</p>
           <p>I profiled a classical simulation of the dissipative variational quantum eigensolver (dVQE), which finds steady states of open quantum systems. I replaced the expanded objective with an equivalent sparse residual norm and co-developed a CuPy/CUDA backend.</p>
           <p>For the eight-spin benchmark, one objective evaluation went from 361.5 ms on the original single-thread CPU implementation to 4.7 ms on one NVIDIA V100. The GPU version was 11.6× faster than the sparse CPU reference. All 56 tests passed.</p>
+        </div></article>
+        <article><span class="number">05</span><div>
+          <h3>Constraint-consistency auditing of tabular generative models</h3>
+          <p class="metadata">June 2026–present · Synthetic healthcare data</p>
+          <p>I co-developed a pipeline to compare CTGAN, TVAE, and TabDDPM on 5,288 diabetes records. It combines physiological rules and two large language models to detect inconsistencies that statistical fidelity metrics can miss. We also evaluated whether filtering synthetic records improved downstream performance on real data.</p>
         </div></article>
       </div>
       <div class="research-explainer">
@@ -93,7 +98,15 @@
       <div class="publication-visual"><p class="eyebrow">Selected publication</p>
         <a class="publication-schematic" href="/assets/JHS_MPS_Schematic.pdf" target="_blank" rel="noopener noreferrer" aria-label="Open publication schematic as a PDF (new tab)"><img src="/assets/jhs-mps-schematic.webp" width="1437" height="1200" loading="lazy" alt="Matrix product state chain beside three turbulent flow cubes, showing progressively finer spatial detail."></a>
       </div>
-      <div><p class="metadata">2026 · Preprint</p><h2><a href="https://arxiv.org/abs/2608.28869">A priori Assessment of Tensor-Network Encoding for Isotropic Turbulent Flows</a></h2><p class="authors"><strong>Massen Esmaeili</strong>, Hirad Alipanah, Robert Pinkston, Peyman Givi, Daniel Livescu, Andrew J. Daley, Dieter Jaksch, and Juan José Mendoza-Arenas</p><p>The preprint reports 99.8% reconstruction fidelity at 5% of original DNS memory for velocity and 15% for a passive scalar. At those settings, total kinetic and scalar energy differ by at most 0.2%; mean dissipation differs by about 10%. The contrast shows why testing gradients and other small-scale statistics matters alongside bulk fidelity. My CV documents developing compression pipelines, evaluating tensor orderings, and validating flow statistics; the paper is collaborative.</p></div>
+      <div><p class="metadata">2026 · Preprint · Under review</p><h2><a href="https://arxiv.org/abs/2608.28869">A priori Assessment of Tensor-Network Encoding for Isotropic Turbulent Flows</a></h2><p class="authors"><strong>Massen Esmaeili</strong>, Hirad Alipanah, Robert Pinkston, Peyman Givi, Daniel Livescu, Andrew J. Daley, Dieter Jaksch, and Juan José Mendoza-Arenas</p><p>The preprint reports 99.8% reconstruction fidelity at 5% of original DNS memory for velocity and 15% for a passive scalar. At those settings, total kinetic and scalar energy differ by at most 0.2%; mean dissipation differs by about 10%. The contrast shows why testing gradients and other small-scale statistics matters alongside bulk fidelity. My CV documents developing compression pipelines, evaluating tensor orderings, and validating flow statistics; the paper is collaborative.</p></div>
+    </div>
+    <div class="wrap">
+      <h3 class="subheading">Manuscripts in preparation</h3>
+      <ul>
+        <li>Matrix Product States, Projected Entangled Pair States and Hierarchical Tucker Networks for Turbulent Reacting Flows: A Priori Encoding and Time Evolution</li>
+        <li>A Multi-QPU Assessment of Advection–Diffusion Simulations with Tensor Network Circuit Synthesis</li>
+        <li>Beyond Statistical Fidelity: Auditing the Physiological Consistency of Synthetic Tabular Healthcare Data with Deterministic Rules and Dual-LLM Consensus</li>
+      </ul>
     </div></section>
     </details>
     <details class="portfolio-panel">
@@ -107,7 +120,7 @@
         <article class="education"><p class="metadata">2017–2022</p><h4>BSc, Mechanical Engineering</h4><p>Sharif University of Technology</p></article>
         </div>
         <div class="methods-column"><h3 class="subheading">Tools &amp; methods</h3>
-        <dl class="skills"><div><dt>Languages</dt><dd>Python · Julia · MATLAB · C/C++</dd></div><div><dt>Tensor networks</dt><dd>ITensors.jl · quimb · TensorLy · MPS · DMRG</dd></div><div><dt>Scientific computing</dt><dd>SLURM · HPC · DNS/LES post-processing</dd></div><div><dt>Quantum computing</dt><dd>Qiskit · VQE · MPS-based state preparation</dd></div></dl>
+        <dl class="skills"><div><dt>Languages</dt><dd>Python · Julia · MATLAB · C/C++</dd></div><div><dt>Tensor networks</dt><dd>ITensors.jl · quimb · TensorLy · MPS · PEPS · MERA · hierarchical Tucker</dd></div><div><dt>Scientific computing</dt><dd>SLURM · HPC · DNS/LES post-processing</dd></div><div><dt>Quantum computing</dt><dd>Qiskit · VQE · dVQE · tensor-network circuit synthesis · multi-QPU benchmarking</dd></div><div><dt>Data &amp; AI</dt><dd>PyTorch · scikit-learn · SDV · Optuna · Ollama</dd></div></dl>
         <h3 class="subheading">Teaching &amp; service</h3><p>Teaching assistant at the University of Pittsburgh and Sharif University of Technology. Peer reviewer for <em>Physical Review Applied</em> (2026) and <em>Physical Review Research</em>.</p>
         </div>
       </div>
@@ -205,7 +218,7 @@
     </details>
     <details class="portfolio-panel">
       <summary class="wrap">Contact</summary>
-    <section class="contact-band" id="contact"><div class="wrap contact"><div><p class="eyebrow">Contact</p><h2>Let’s connect.</h2><p>For research conversations and professional opportunities.</p></div><div class="contact-links"><a class="button cv-button" href="/assets/CV_Massen_Esmaeili.pdf?v=02b2eaf3" target="_blank" rel="noopener noreferrer" aria-label="View CV (PDF, opens in a new tab)">View CV <span aria-hidden="true">↗</span></a><a href="mailto:moe32@pitt.edu">moe32@pitt.edu ↗</a><a href="https://github.com/Mawssen">GitHub ↗</a><a href="https://www.linkedin.com/in/massen-es/">LinkedIn ↗</a><a href="https://scholar.google.com/citations?user=sxSTEvYAAAAJ&amp;hl=en">Google Scholar ↗</a></div></div></section>
+    <section class="contact-band" id="contact"><div class="wrap contact"><div><p class="eyebrow">Contact</p><h2>Let’s connect.</h2><p>For research conversations and professional opportunities.</p></div><div class="contact-links"><a class="button cv-button" href="/assets/CV_Massen_Esmaeili.pdf?v=499e9a6a" target="_blank" rel="noopener noreferrer" aria-label="View CV (PDF, opens in a new tab)">View CV <span aria-hidden="true">↗</span></a><a href="mailto:moe32@pitt.edu">moe32@pitt.edu ↗</a><a href="https://github.com/Mawssen">GitHub ↗</a><a href="https://www.linkedin.com/in/massen-es/">LinkedIn ↗</a><a href="https://scholar.google.com/citations?user=sxSTEvYAAAAJ&amp;hl=en">Google Scholar ↗</a></div></div></section>
     </details>
   </main>
   <footer class="wrap footer"><span id="me"><strong>ME</strong> · Massen Esmaeili · Mechanical Engineering · and simply, me.</span><span>Pittsburgh, Pennsylvania</span><a href="#">Back to top ↑</a></footer>
